@@ -3,11 +3,12 @@
 # docker-compose, because it keeps the tools needed to seed demo data and, with
 # the PostgreSQL client, to take backups.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:24-alpine AS builder
+FROM node:24-alpine3.24 AS builder
 
 WORKDIR /app
 
 # The client matches the PostgreSQL 16 in docker-compose.yml, so backups restore into it.
+# Alpine is pinned to 3.24 because 3.25 no longer ships postgresql16-client.
 RUN apk add --no-cache openssl postgresql16-client
 
 COPY package*.json ./
