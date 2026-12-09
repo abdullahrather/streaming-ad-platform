@@ -65,9 +65,10 @@ export const useTheme = (): { theme: string; toggle: () => void } => {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved) return saved;
     } catch {
-      // Falls back to the system preference.
+      // Falls back to the dark theme.
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // Dark is the design's home; the theme button switches to light.
+    return 'dark';
   });
 
   useEffect(() => {

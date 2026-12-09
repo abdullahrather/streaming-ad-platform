@@ -233,7 +233,7 @@ const Trend = ({
         <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.22} />
+              <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.35} />
               <stop offset="100%" stopColor="var(--series-1)" stopOpacity={0} />
             </linearGradient>
           </defs>
