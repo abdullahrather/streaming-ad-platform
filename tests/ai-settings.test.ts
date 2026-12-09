@@ -325,6 +325,17 @@ describe('AI settings: local models', () => {
     expect(missing.body.data).toEqual({ running: false, version: '', models: [] });
   });
 
+  it('finds Ollama when the address ends in slashes', async () => {
+    const auth = await asAdmin();
+
+    const res = await request(app)
+      .get('/ai/local/status')
+      .query({ baseUrl: `${ollama.url}/v1///` })
+      .set('Authorization', auth);
+
+    expect(res.body.data).toMatchObject({ running: true, version: '0.40.14' });
+  });
+
   it('downloads a model through Ollama and reports progress', async () => {
     const auth = await asAdmin();
 

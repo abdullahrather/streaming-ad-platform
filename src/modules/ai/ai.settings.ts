@@ -127,8 +127,12 @@ const PING_SCHEMA = {
 };
 
 /** Where Ollama's own API lives, from its OpenAI-compatible address. */
-const ollamaRoot = (baseUrl: string): string =>
-  (baseUrl || LOCAL_URL).replace(/\/+$/, '').replace(/\/v1$/, '');
+const ollamaRoot = (baseUrl: string): string => {
+  // A loop, not /\/+$/, which slows down quadratically on long runs of slashes.
+  let root = baseUrl || LOCAL_URL;
+  while (root.endsWith('/')) root = root.slice(0, -1);
+  return root.replace(/\/v1$/, '');
+};
 
 interface PullJob {
   model: string;
