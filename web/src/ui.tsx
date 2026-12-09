@@ -112,7 +112,6 @@ export const AuditTable = ({ entries }: { entries: AuditEntry[] }) =>
     </div>
   );
 
-/** Switches the dashboard between English and German. */
 /** The app's mark: a play symbol in the accent gradient. */
 export const BrandMark = () => (
   <span className="brand-mark" aria-hidden="true">
@@ -122,6 +121,7 @@ export const BrandMark = () => (
   </span>
 );
 
+/** Switches the dashboard between English and German. */
 export const LanguagePicker = () => (
   <label className="language-picker">
     <span className="sr-only">{t('Language')}</span>
