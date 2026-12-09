@@ -18,7 +18,7 @@ import {
 } from './auth-pages';
 import { ROLE_NAMES } from './format';
 import { useTheme } from './hooks';
-import { LanguagePicker } from './ui';
+import { BrandMark, LanguagePicker } from './ui';
 import { CampaignPage, Overview } from './pages';
 import { ReportsPage } from './reports';
 import { ActivityPage, TeamPage } from './team';
@@ -42,6 +42,23 @@ const roleLabel = (user: User): string => {
   if (user.role === 'ADMIN') return t('Platform admin');
   if (user.role === 'GUEST') return t('Guest');
   return user.organisationRole ? ROLE_NAMES[user.organisationRole] : t('No organisation');
+};
+
+/** Outline icons for the sidebar, drawn on a 24-unit grid. */
+const ICONS: Record<string, string> = {
+  '/': 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  '/compare': 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  '/reports': 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6',
+  '/alerts': 'M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4',
+  '/assistant': 'M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z',
+  '/audiences': 'M3 12h3M18 12h3M12 3v3M12 18v3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  '/team':
+    'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8',
+  '/billing': 'M2 6h20v12H2zM2 10h20M6 15h4',
+  '/activity': 'M22 12h-4l-3 9L9 3l-3 9H2',
+  '/account': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
+  '/admin': 'M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z',
+  '/review': 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
 };
 
 const App = () => {
@@ -183,12 +200,16 @@ const App = () => {
       : route.path === path || (path === '/reports' && Boolean(reportId));
 
   return (
-    <>
-      <nav className="topbar" aria-label={t('Main')}>
-        <div className="topbar-group">
-          <a href="#/" className="brand">
-            {t('Campaign Analytics')}
-          </a>
+    <div className="shell">
+      <aside className="sidebar">
+        <a href="#/" className="brand">
+          <BrandMark />
+          <span className="brand-name">
+            <strong>{t('Campaign Analytics')}</strong>
+            <span>{user.organisations.find((o) => o.id === user.organisationId)?.name}</span>
+          </span>
+        </a>
+        <nav className="nav" aria-label={t('Main')}>
           {links.map((link) => (
             <a
               key={link.path}
@@ -196,12 +217,15 @@ const App = () => {
               className="nav-link"
               aria-current={isCurrent(link.path) ? 'page' : undefined}
             >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={ICONS[link.path]} />
+              </svg>
               {link.label}
             </a>
           ))}
-        </div>
-        <div className="topbar-actions">
-          {user.organisations.length > 1 ? (
+        </nav>
+        <div className="sidebar-foot">
+          {user.organisations.length > 1 && (
             <select
               aria-label={t('Organisation')}
               value={user.organisationId ?? ''}
@@ -218,25 +242,28 @@ const App = () => {
                 </option>
               ))}
             </select>
-          ) : (
-            <span className="muted small who">{user.organisations[0]?.name}</span>
           )}
-          <span className="muted small who">{roleLabel(user)}</span>
-          <a className="button" href="/watch">
-            {t('Demo site')}
-          </a>
-          <a className="button" href="/docs">
-            {t('API docs')}
-          </a>
+          <div className="who">
+            <strong>{roleLabel(user)}</strong>
+            <span>{user.email}</span>
+          </div>
+          <div className="sidebar-buttons">
+            <a className="button" href="/watch">
+              {t('Demo site')}
+            </a>
+            <a className="button" href="/docs">
+              {t('API docs')}
+            </a>
+            <button type="button" className="button" onClick={toggle}>
+              {theme === 'dark' ? t('Light theme') : t('Dark theme')}
+            </button>
+            <button type="button" className="button" onClick={signOut}>
+              {t('Sign out')}
+            </button>
+          </div>
           <LanguagePicker />
-          <button type="button" className="button" onClick={toggle}>
-            {theme === 'dark' ? t('Light theme') : t('Dark theme')}
-          </button>
-          <button type="button" className="button" onClick={signOut}>
-            {t('Sign out')}
-          </button>
         </div>
-      </nav>
+      </aside>
       <main className="page">
         {isGuest && (
           <p className="notice">
@@ -245,7 +272,7 @@ const App = () => {
         )}
         {page}
       </main>
-    </>
+    </div>
   );
 };
 

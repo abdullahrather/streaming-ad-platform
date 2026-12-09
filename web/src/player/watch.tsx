@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/geist';
 import { COUNTRY_LABELS, DEVICE_LABELS } from '../format';
 import { playAd, requestAd, type AdBreakRequest, type VastAd } from './ad-sdk';
 import './watch.css';

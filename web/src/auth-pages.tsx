@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError, type InvitationPreview, type Options, type User } from './api';
 import { ROLE_NAMES } from './format';
-import { LanguagePicker, firstError } from './ui';
+import { BrandMark, LanguagePicker, firstError } from './ui';
 import { language, t } from './i18n';
 
 const GUEST = { email: 'guest@example.com', password: 'guest-demo' };
@@ -29,6 +29,7 @@ const Shell = ({
 }) => (
   <main className="login">
     <form className="card login-card" onSubmit={onSubmit}>
+      <BrandMark />
       <h1>{title}</h1>
       {intro && <p className="muted">{intro}</p>}
       {notice && (
