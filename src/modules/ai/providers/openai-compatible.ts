@@ -45,7 +45,13 @@ export class OpenAiCompatibleProvider implements AiProvider {
         'content-type': 'application/json',
         ...(this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {}),
       },
-      body: JSON.stringify({ model: this.model, ...body }),
+      body: JSON.stringify({
+        model: this.model,
+        // Thinking models such as qwen3.5 otherwise reason at length first, which runs past the
+        // timeouts. Ollama ignores `think: false` here, and models that don't think ignore this.
+        ...(this.name === 'local' ? { reasoning_effort: 'none' } : {}),
+        ...body,
+      }),
       signal: AbortSignal.timeout(this.options.timeoutMs),
     });
     if (!response.ok) {
