@@ -778,6 +778,30 @@ describe('OpenAI-compatible and local models', () => {
     expect(openai.headers[0]?.['authorization']).toBeUndefined();
   });
 
+  it('turns thinking off for local models only', async () => {
+    const owner = await createTestUser();
+    const campaign = await createTestCampaign(owner.id, { frequencyCapPerDay: 1 });
+    const ask = async (name: 'local' | 'openai'): Promise<void> => {
+      setAiProvider(
+        new OpenAiCompatibleProvider(name, 'some-model', {
+          apiKey: name === 'openai' ? 'test-key' : '',
+          baseURL: `${openai.url}/v1`,
+          timeoutMs: 5000,
+        }),
+      );
+      openai.reply(openAiMessage({ content: '{"recommendations": []}' }));
+      await request(app)
+        .post(`/ai/campaigns/${campaign.id}/recommendations`)
+        .set('Authorization', await login(owner));
+    };
+
+    await ask('local');
+    await ask('openai');
+
+    expect((openai.requests[0] as Record<string, any>)['reasoning_effort']).toBe('none');
+    expect(openai.requests[1]).not.toHaveProperty('reasoning_effort');
+  });
+
   it('falls back to plain JSON mode when a local server rejects JSON schema', async () => {
     const owner = await createTestUser();
     const campaign = await createTestCampaign(owner.id, { frequencyCapPerDay: 1 });
