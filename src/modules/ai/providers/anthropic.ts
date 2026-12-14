@@ -16,7 +16,10 @@ import {
 } from './types';
 
 const MAX_TOKENS = 16_000;
-const DEFAULT_TURNS = 8;
+// Room for a long investigation: a frontier model may read many campaigns before answering.
+const DEFAULT_TURNS = 25;
+// About 100,000 tokens, a tenth of the context window.
+const MAX_RESULT_CHARS = 400_000;
 
 // Models that accept server-side fallback, which retries a declined request on
 // another Claude model inside the same call.
@@ -29,8 +32,8 @@ const FALLBACK_MODELS = new Set([
 
 const toolResult = (value: unknown): string => {
   const text = JSON.stringify(value);
-  // Tool results stay small, so one call can't flood the context.
-  return text.length > 40_000 ? `${text.slice(0, 40_000)}…(truncated)` : text;
+  // One call can't fill the context on its own.
+  return text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}…(truncated)` : text;
 };
 
 export class AnthropicProvider implements AiProvider {
@@ -75,7 +78,7 @@ export class AnthropicProvider implements AiProvider {
         system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
         tools,
         messages,
-        output_config: { effort: 'medium' },
+        output_config: { effort: 'high' },
         ...this.fallback(),
       });
 
@@ -150,7 +153,7 @@ export class AnthropicProvider implements AiProvider {
       max_tokens: MAX_TOKENS,
       system: request.system,
       messages: [{ role: 'user', content }],
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: request.schema } },
+      output_config: { effort: 'high', format: { type: 'json_schema', schema: request.schema } },
       ...this.fallback(),
     });
 

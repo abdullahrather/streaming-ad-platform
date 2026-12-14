@@ -43,7 +43,7 @@ const envSchema = z.object({
   AI_API_KEY: z.string().default(''),
   AI_MODEL: z.string().default(''),
   AI_BASE_URL: z.string().default(''),
-  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(300_000),
   AI_RATE_LIMIT: z.coerce.number().int().positive().default(30),
   EVENT_DEDUPE_SECONDS: z.coerce.number().int().positive().default(3600),
   DECISION_CACHE_MS: z.coerce.number().int().nonnegative().default(5000),

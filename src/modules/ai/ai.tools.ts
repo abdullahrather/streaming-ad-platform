@@ -124,7 +124,7 @@ export const buildTools = (actor: Actor, now = new Date()): AiTool[] => {
           spend_eur: round(totals.spendCents / 100, 2),
         });
         const top = (rows: typeof breakdown.slot): Array<Record<string, unknown>> =>
-          rows.slice(0, 6).map((row) => ({
+          rows.map((row) => ({
             key: row.key,
             impressions: row.impressions,
             ctr: round(row.ctr),
@@ -199,7 +199,7 @@ export const buildTools = (actor: Actor, now = new Date()): AiTool[] => {
           campaignIds: raw.campaign_ids,
         });
         const result = await reportsService.run(reportsService.scopeOf(actor), definition, now);
-        return { ...result, rows: result.rows.slice(0, 60) };
+        return result;
       },
     },
     {
@@ -210,7 +210,7 @@ export const buildTools = (actor: Actor, now = new Date()): AiTool[] => {
       run: async (input): Promise<unknown> => {
         const { open_only } = z.object({ open_only: z.boolean() }).parse(input);
         const alerts = await alertsService.list(actor, { open: open_only });
-        return alerts.slice(0, 30).map((alert) => ({
+        return alerts.map((alert) => ({
           campaign_id: alert.campaignId,
           campaign: alert.campaign.title,
           type: alert.type,

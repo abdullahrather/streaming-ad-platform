@@ -31,7 +31,7 @@ Settings can't be changed in the public demo.
 | `AI_API_KEY` | The runner's own key, for `anthropic` and `openai` |
 | `AI_MODEL` | Optional. Defaults to `claude-opus-5-5` for `anthropic` and `qwen2.5:7b` for `local`; required for `openai` |
 | `AI_BASE_URL` | Optional. For `openai`-compatible servers, or a local server on another port |
-| `AI_TIMEOUT_MS` | How long to wait for the model. Defaults to 60 seconds, and at least 3 minutes for local models |
+| `AI_TIMEOUT_MS` | How long to wait for the model. Defaults to 5 minutes, since a frontier model can think for a while on a hard question |
 | `AI_RATE_LIMIT` | Model requests per person per 15 minutes. Defaults to 30 |
 
 **A free local model.** Install [Ollama](https://ollama.com), run `ollama pull qwen2.5:7b` (about 5 GB), and set `AI_PROVIDER=local`. Nothing leaves the machine and no key is needed. On a laptop GPU, a 7B model answers in a few seconds once it's loaded. The first answer after a quiet spell takes longer while the model loads into memory. Raising Ollama's `OLLAMA_CONTEXT_LENGTH` to 16384 gives the model room for longer campaign data.
