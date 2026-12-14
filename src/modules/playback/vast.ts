@@ -49,7 +49,7 @@ export const buildVast = (ad: VastAd): string => {
 <VAST version="${VERSION}">
   <Ad id="${xml(ad.id)}">
     <InLine>
-      <AdSystem>Campaign Analytics</AdSystem>
+      <AdSystem>Streaming Ad Platform</AdSystem>
       <AdTitle>${xml(ad.title)}</AdTitle>
       <Advertiser>${xml(ad.advertiser)}</Advertiser>
       <Impression id="impression"><![CDATA[${ad.impressionUrl}]]></Impression>

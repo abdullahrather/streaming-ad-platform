@@ -170,7 +170,7 @@ class TeamService {
 
     sendEmail({
       to: dto.email,
-      subject: `Join ${organisation.name} on Campaign Analytics`,
+      subject: `Join ${organisation.name} on Streaming Ad Platform`,
       body: `You've been invited to join ${organisation.name}. This link lasts ${INVITATION_DAYS} days.`,
       link: `${env.APP_URL}/#/invitation?token=${token}`,
     });

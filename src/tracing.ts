@@ -30,7 +30,7 @@ if (endpoint && process.env['NODE_ENV'] !== 'test') {
 
   const sdk = new NodeSDK({
     resource: resourceFromAttributes({
-      [ATTR_SERVICE_NAME]: process.env['OTEL_SERVICE_NAME'] ?? 'campaign-analytics-api',
+      [ATTR_SERVICE_NAME]: process.env['OTEL_SERVICE_NAME'] ?? 'streaming-ad-platform-api',
     }),
     traceExporter: new OTLPTraceExporter({ url: `${endpoint.replace(/\/$/, '')}/v1/traces` }),
     instrumentations: getNodeAutoInstrumentations(),

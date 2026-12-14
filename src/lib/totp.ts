@@ -77,7 +77,7 @@ export const verifyTotp = (
 };
 
 export const totpUri = (secret: string, email: string): string => {
-  const issuer = 'Campaign Analytics';
+  const issuer = 'Streaming Ad Platform';
   const label = encodeURIComponent(`${issuer}:${email}`);
   const query = new URLSearchParams({ secret, issuer }).toString();
   return `otpauth://totp/${label}?${query}`;

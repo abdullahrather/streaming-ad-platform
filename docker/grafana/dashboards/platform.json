@@ -3,7 +3,7 @@
   "title": "Platform health",
   "description": "Is the platform up, fast and delivering ads, and are backups restorable.",
   "tags": [
-    "campaign-analytics"
+    "streaming-ad-platform"
   ],
   "timezone": "browser",
   "refresh": "30s",

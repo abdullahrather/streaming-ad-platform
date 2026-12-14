@@ -205,7 +205,7 @@ const App = () => {
         <a href="#/" className="brand">
           <BrandMark />
           <span className="brand-name">
-            <strong>{t('Campaign Analytics')}</strong>
+            <strong>{t('Streaming Ad Platform')}</strong>
             <span>{user.organisations.find((o) => o.id === user.organisationId)?.name}</span>
           </span>
         </a>

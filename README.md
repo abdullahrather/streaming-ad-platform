@@ -1,4 +1,4 @@
-# <img src="docs/images/logo.svg" width="40" alt=""> Campaign Analytics
+# <img src="docs/images/logo.svg" width="40" alt=""> Streaming Ad Platform
 
 [![CI](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)

@@ -29,7 +29,7 @@ const envSchema = z.object({
   ENCRYPTION_KEY: secret('ENCRYPTION_KEY', 32),
   APP_URL: z.url().default('http://localhost:5173'),
   SMTP_URL: z.string().default(''),
-  MAIL_FROM: z.string().default('Campaign Analytics <no-reply@example.com>'),
+  MAIL_FROM: z.string().default('Streaming Ad Platform <no-reply@example.com>'),
   INGEST_API_KEY: secret('INGEST_API_KEY', 16),
   CORS_ORIGIN: z.string().default(''),
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
@@ -62,7 +62,7 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
   // The seller printed on invoices. The defaults are fictional.
-  SELLER_NAME: z.string().default('Campaign Analytics GmbH'),
+  SELLER_NAME: z.string().default('Streaming Ad Platform GmbH'),
   SELLER_ADDRESS: z.string().default('Beispielstraße 1, 10115 Berlin, Germany'),
   SELLER_VAT_ID: z.string().default('DE000000000'),
   // Free public services: daily euro exchange rates and EU VAT ID checks.

@@ -111,7 +111,6 @@ export const de: Record<string, string> = {
   'CTR (%)': 'CTR (%)',
   'Calculating…': 'Wird berechnet …',
   Campaign: 'Kampagne',
-  'Campaign Analytics': 'Kampagnen-Analyse',
   'Campaign alerts': 'Kampagnenwarnungen',
   'Campaign name': 'Kampagnenname',
   Campaigns: 'Kampagnen',
@@ -591,6 +590,7 @@ export const de: Record<string, string> = {
   'Stolen session blocked': 'Gestohlene Sitzung blockiert',
   'Stored encrypted on the server and never shown again.':
     'Verschlüsselt auf dem Server gespeichert und nie wieder angezeigt.',
+  'Streaming Ad Platform': 'Streaming Ad Platform',
   'Stripe has not confirmed the payment yet. It will appear here once it does.':
     'Stripe hat die Zahlung noch nicht bestätigt. Sie erscheint hier, sobald das geschieht.',
   'Sudden drop in impressions': 'Plötzlicher Einbruch der Impressionen',
