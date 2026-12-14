@@ -7,6 +7,7 @@ export const de: Record<string, string> = {
     ', die Vorrang vor dem Dashboard haben. Ändern Sie sie dort und starten Sie die API neu.',
   '. A 7B model is about 5 GB and needs a few GB of free graphics memory.':
     '. Ein 7B-Modell ist etwa 5 GB groß und braucht einige GB freien Grafikspeicher.',
+  '1 invoice in this period': '1 Rechnung in diesem Zeitraum',
   '1 open alert': '1 offene Warnung',
   '24 hours': '24 Stunden',
   '30 days': '30 Tage',
