@@ -306,6 +306,25 @@ describe('AI assistant: asking questions', () => {
     );
   });
 
+  it('answers in plain text when the model writes Markdown', async () => {
+    const user = await createTestUser();
+    claude.reply(
+      claudeText(
+        '## Electric City Car\n\n**Main reason:** the `frequency cap` of __3 a day__.\n* Raise the cap\n  * or widen targeting',
+      ),
+    );
+
+    const res = await request(app)
+      .post('/ai/ask')
+      .set('Authorization', await login(user))
+      .send({ question: 'Why is Electric City Car behind?' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.answer).toBe(
+      'Electric City Car\n\nMain reason: the frequency cap of 3 a day.\n- Raise the cap\n  - or widen targeting',
+    );
+  });
+
   it('keeps the tools inside the user’s organisation', async () => {
     const user = await createTestUser();
     const other = await createTestUser({ email: 'other@example.com' });

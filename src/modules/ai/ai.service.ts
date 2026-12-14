@@ -41,6 +41,18 @@ Write in plain language for someone new to advertising, briefly explaining terms
 
 ${DATA_RULE}`;
 
+/**
+ * Models often answer in Markdown, which the dashboard shows as plain text,
+ * so bold, code and heading marks are removed and "*" bullets become "-".
+ */
+export const plainText = (text: string): string =>
+  text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^(\s*)\*\s+/gm, '$1- ');
+
 export interface AskResult {
   answer: string;
   toolsUsed: string[];
@@ -453,7 +465,7 @@ export class AiService {
           refused: false,
         };
       }
-      return { answer: result.text, toolsUsed, refused: false };
+      return { answer: plainText(result.text), toolsUsed, refused: false };
     } catch (error) {
       if (error instanceof AppError) throw error;
       logger.error({ err: String(error) }, 'AI question failed');
