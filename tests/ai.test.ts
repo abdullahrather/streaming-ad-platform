@@ -426,6 +426,35 @@ describe('AI assistant: recommendations', () => {
     );
   });
 
+  it('shortens a long suggestion instead of failing', async () => {
+    const owner = await createTestUser();
+    const campaign = await createTestCampaign(owner.id, { frequencyCapPerDay: 1 });
+    claude.reply(
+      claudeJson({
+        recommendations: [
+          suggestion({
+            title: 'Raise the frequency cap so more viewers can see the ad '.repeat(4),
+            reason: 'The cap of 1 a day limits delivery to about 5,000 more impressions. '.repeat(
+              30,
+            ),
+            frequency_cap_per_day: 3,
+          }),
+        ],
+      }),
+    );
+
+    const res = await request(app)
+      .post(`/ai/campaigns/${campaign.id}/recommendations`)
+      .set('Authorization', await login(owner));
+
+    expect(res.status).toBe(201);
+    const [rec] = res.body.data as Array<{ title: string; reason: string }>;
+    expect(rec?.reason.length).toBeLessThanOrEqual(1200);
+    expect(rec?.reason).toMatch(/impressions\.$/);
+    expect(rec?.title.length).toBeLessThanOrEqual(160);
+    expect(rec?.title).toMatch(/^Raise the frequency cap .*…$/);
+  });
+
   it('drops suggestions that would slow a campaign that is already behind', async () => {
     const owner = await createTestUser();
     const campaign = await createTestCampaign(owner.id, { frequencyCapPerDay: 1 });

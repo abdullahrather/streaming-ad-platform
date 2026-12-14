@@ -160,9 +160,25 @@ const RECOMMENDATION_SCHEMA = {
   additionalProperties: false,
 };
 
+/**
+ * Cuts a model's text to a limit instead of rejecting the whole answer: at the last
+ * sentence end that fits, or else at a word, with "…".
+ */
+export const shorten =
+  (max: number) =>
+  (text: string): string => {
+    if (text.length <= max) return text;
+    let end = -1;
+    for (const match of text.slice(0, max).matchAll(/[.!?](?=\s|$)/g)) end = match.index;
+    if (end > max / 2) return text.slice(0, end + 1);
+    const head = text.slice(0, max - 1);
+    const space = head.lastIndexOf(' ');
+    return `${(space > 0 ? head.slice(0, space) : head).trimEnd()}…`;
+  };
+
 const suggestionSchema = z.object({
-  title: z.string().min(1).max(160),
-  reason: z.string().min(1).max(1200),
+  title: z.string().min(1).transform(shorten(160)),
+  reason: z.string().min(1).transform(shorten(1200)),
   budget_eur: z.number().positive().nullable(),
   daily_budget_eur: z.number().nonnegative().nullable(),
   cpm_eur: z.number().positive().nullable(),
@@ -481,7 +497,7 @@ export class AiService {
       const raw = await provider.json({
         system: `You suggest changes to a streaming ad campaign so it reaches its goal or performs better. A person reviews every suggestion before anything changes.
 
-Suggest at most ${MAX_RECOMMENDATIONS} changes, each fixing a problem the data shows; suggest none if the campaign is on track and nothing needs fixing. Each suggestion sets only the fields it changes and leaves the rest null. Zero removes a daily budget, daily target or frequency cap; an empty list means "all" for targeting, hours and days. Hours are 0-23 and days 0-6 (0 is Sunday) in ${env.PLATFORM_TIMEZONE}. When the campaign is behind, only loosen limits: a lower budget, daily budget, daily impression limit or frequency cap, or narrower targeting, slows it further and will be discarded. Never lower the budget below what is already spent. Explain each reason with the numbers behind it, in plain language.
+Suggest at most ${MAX_RECOMMENDATIONS} changes, each fixing a problem the data shows; suggest none if the campaign is on track and nothing needs fixing. Each suggestion sets only the fields it changes and leaves the rest null. Zero removes a daily budget, daily target or frequency cap; an empty list means "all" for targeting, hours and days. Hours are 0-23 and days 0-6 (0 is Sunday) in ${env.PLATFORM_TIMEZONE}. When the campaign is behind, only loosen limits: a lower budget, daily budget, daily impression limit or frequency cap, or narrower targeting, slows it further and will be discarded. Never lower the budget below what is already spent. Explain each reason with the numbers behind it, in plain language, in two or three sentences.
 
 ${DATA_RULE}`,
         prompt: `Now: ${today(now)}.\n\nDiagnosis:\n${JSON.stringify(diagnosis)}\n\nCampaign details:\n${JSON.stringify(details)}`,
