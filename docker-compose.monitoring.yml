@@ -32,10 +32,10 @@ services:
     build:
       context: .
       target: builder
-    container_name: campaign_analytics_backup
+    container_name: streaming_ad_platform_backup
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://postgres:secret@db:5432/campaign_analytics?schema=public
+      DATABASE_URL: postgresql://postgres:secret@db:5432/streaming_ad_platform?schema=public
       BACKUP_DIR: /app/.data/backups
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
     volumes:
@@ -48,7 +48,7 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.5.0
-    container_name: campaign_analytics_prometheus
+    container_name: streaming_ad_platform_prometheus
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -61,7 +61,7 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.28.1
-    container_name: campaign_analytics_alertmanager
+    container_name: streaming_ad_platform_alertmanager
     restart: unless-stopped
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
@@ -72,7 +72,7 @@ services:
 
   grafana:
     image: grafana/grafana:12.0.2
-    container_name: campaign_analytics_grafana
+    container_name: streaming_ad_platform_grafana
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
@@ -90,7 +90,7 @@ services:
 
   loki:
     image: grafana/loki:3.5.0
-    container_name: campaign_analytics_loki
+    container_name: streaming_ad_platform_loki
     restart: unless-stopped
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
@@ -98,7 +98,7 @@ services:
 
   tempo:
     image: grafana/tempo:2.8.1
-    container_name: campaign_analytics_tempo
+    container_name: streaming_ad_platform_tempo
     restart: unless-stopped
     # Writes traces to the volume, which belongs to root when Docker creates it.
     user: root

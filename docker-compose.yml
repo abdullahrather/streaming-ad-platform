@@ -3,12 +3,12 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: campaign_analytics_db
+    container_name: streaming_ad_platform_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secret
-      POSTGRES_DB: campaign_analytics
+      POSTGRES_DB: streaming_ad_platform
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +19,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    container_name: campaign_analytics_redis
+    container_name: streaming_ad_platform_redis
     restart: unless-stopped
     command: redis-server --appendonly yes --appendfsync everysec
     ports:
@@ -36,11 +36,11 @@ services:
     build:
       context: .
       target: builder
-    container_name: campaign_analytics_api
+    container_name: streaming_ad_platform_api
     restart: unless-stopped
     environment:
       NODE_ENV: development
-      DATABASE_URL: postgresql://postgres:secret@db:5432/campaign_analytics?schema=public
+      DATABASE_URL: postgresql://postgres:secret@db:5432/streaming_ad_platform?schema=public
       JWT_SECRET: ${JWT_SECRET:-local-demo-secret-that-is-at-least-32-characters}
       INGEST_API_KEY: ${INGEST_API_KEY:-local-demo-ingest-key}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-local-demo-encryption-key-of-32-characters}

@@ -147,7 +147,7 @@ export const Login = ({ onLogin, notice }: { onLogin: (user: User) => void; noti
 
   return (
     <Shell
-      title={t('Campaign Analytics')}
+      title={t('Streaming Ad Platform')}
       intro={t('Plan, run and measure ads across a streaming catalogue.')}
       notice={resent ? t('A new confirmation link is on its way.') : notice}
       error={error}

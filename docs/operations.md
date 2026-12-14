@@ -59,7 +59,7 @@ Node's own metrics (memory, CPU, event loop lag) are included too.
 
 ## Traces
 
-With `OTEL_EXPORTER_OTLP_ENDPOINT` set (the standard OpenTelemetry setting, `http://tempo:4318` in the stack), each request is traced: the HTTP request, its Express route, and its Redis calls. Traces go to Tempo, and Grafana shows them. `OTEL_SERVICE_NAME` names the service (`campaign-analytics-api` by default). Health checks and metrics scrapes aren't traced.
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set (the standard OpenTelemetry setting, `http://tempo:4318` in the stack), each request is traced: the HTTP request, its Express route, and its Redis calls. Traces go to Tempo, and Grafana shows them. `OTEL_SERVICE_NAME` names the service (`streaming-ad-platform-api` by default). Health checks and metrics scrapes aren't traced.
 
 Database queries aren't traced one by one. Prisma's tracing package for this Prisma version depends on an OpenTelemetry release with a known vulnerability, so it's left out. A request's trace still shows how long it took in total.
 
@@ -116,4 +116,4 @@ Prometheus checks these rules every 15 seconds (`docker/prometheus/alerts.yml`).
 | `BACKUP_DIR` | `.data/backups` | Where backups and `latest.json` are |
 | `BACKUP_KEEP` | `14` | How many backups to keep |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | | Where to send traces; off when empty |
-| `OTEL_SERVICE_NAME` | `campaign-analytics-api` | The service name on traces |
+| `OTEL_SERVICE_NAME` | `streaming-ad-platform-api` | The service name on traces |

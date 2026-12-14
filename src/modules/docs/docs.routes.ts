@@ -13,7 +13,7 @@ const PAGE = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>API docs · Campaign Analytics</title>
+    <title>API docs · Streaming Ad Platform</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/docs/assets/swagger-ui.css" />
   </head>

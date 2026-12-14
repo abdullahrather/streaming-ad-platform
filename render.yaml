@@ -2,12 +2,12 @@
 # because Render's free databases expire. Use Neon's direct connection string.
 services:
   - type: keyvalue
-    name: campaign-analytics-redis
+    name: streaming-ad-platform-redis
     region: frankfurt
     plan: free
     ipAllowList: []
   - type: web
-    name: campaign-analytics-demo
+    name: streaming-ad-platform-demo
     runtime: docker
     dockerfilePath: ./Dockerfile.demo
     region: frankfurt
@@ -19,7 +19,7 @@ services:
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: campaign-analytics-redis
+          name: streaming-ad-platform-redis
           property: connectionString
       - key: JWT_SECRET
         generateValue: true

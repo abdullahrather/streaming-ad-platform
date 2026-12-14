@@ -115,7 +115,7 @@ const adServer = { tags: ['Ad server'], security: [{ ingestKey: [] }] };
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
-    title: 'Campaign Analytics API',
+    title: 'Streaming Ad Platform API',
     version: '1.0.0',
     description:
       'Ad campaigns, teams, ad decisions and event tracking for a streaming service. Sign in ' +

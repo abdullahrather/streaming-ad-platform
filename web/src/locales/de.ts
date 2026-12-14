@@ -111,7 +111,6 @@ export const de: Record<string, string> = {
   'CTR (%)': 'CTR (%)',
   'Calculating…': 'Wird berechnet …',
   Campaign: 'Kampagne',
-  'Campaign Analytics': 'Kampagnen-Analyse',
   'Campaign alerts': 'Kampagnenwarnungen',
   'Campaign name': 'Kampagnenname',
   Campaigns: 'Kampagnen',

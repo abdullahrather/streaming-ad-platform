@@ -57,7 +57,7 @@ export const useLiveData = <T>(
   return { data, error, refresh };
 };
 
-const THEME_KEY = 'campaign-analytics-theme';
+const THEME_KEY = 'streaming-ad-platform-theme';
 
 export const useTheme = (): { theme: string; toggle: () => void } => {
   const [theme, setTheme] = useState(() => {
