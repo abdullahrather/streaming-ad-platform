@@ -2,7 +2,7 @@
  * e2e/dashboard.spec.ts
  *
  * The dashboard in a real browser: signing in, a campaign's page, a report
- * download, and switching to German and back.
+ * download, switching to German and back, and the invoice count on billing.
  */
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers';
@@ -57,4 +57,17 @@ test('a crafted link cannot point campaign requests at another API path', async 
   await page.waitForLoadState('networkidle');
 
   expect(requested.filter((path) => path.startsWith('/admin/users'))).toEqual([]);
+});
+
+test('counts one invoice in the singular', async ({ page }) => {
+  await signIn(page, 'admin@example.com', 'admin1234');
+  await page.getByRole('link', { name: 'Billing' }).click();
+
+  // The demo data has one ended campaign, which the scheduler invoices 15 seconds after start.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText('1 invoice in this period', { exact: true })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 25_000 });
 });

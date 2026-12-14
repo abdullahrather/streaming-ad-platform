@@ -425,9 +425,12 @@ const PublisherRevenue = () => {
               {
                 label: t('Invoiced'),
                 value: formatMoney(data.invoicedCents),
-                note: t('{number} invoices in this period', {
-                  number: formatNumber(data.invoiceCount),
-                }),
+                note:
+                  data.invoiceCount === 1
+                    ? t('1 invoice in this period')
+                    : t('{number} invoices in this period', {
+                        number: formatNumber(data.invoiceCount),
+                      }),
               },
               { label: t('Credit paid in'), value: formatMoney(data.creditsCents) },
               {
