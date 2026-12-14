@@ -780,6 +780,135 @@ describe('AI assistant: in the background', () => {
   });
 });
 
+describe('AI assistant: no limits made for small local models', () => {
+  const ask = async (user: { email: string; password: string }, body: Record<string, unknown>) =>
+    request(app)
+      .post('/ai/ask')
+      .set('Authorization', await login(user))
+      .send(body);
+
+  it('accepts a follow-up after a long answer', async () => {
+    const user = await createTestUser();
+    const longAnswer = 'Delivery is behind. '.repeat(400);
+    claude.reply(claudeText('Raise the frequency cap.'));
+
+    const res = await ask(user, {
+      question: 'What should I change?',
+      history: [
+        { role: 'user', content: 'Why is it behind?' },
+        { role: 'assistant', content: longAnswer },
+      ],
+    });
+
+    expect(res.status).toBe(200);
+    const sent = (claude.requests[0] as Record<string, any>)['messages'][1].content;
+    expect(sent).toBe(longAnswer);
+  });
+
+  it('keeps investigating past eight tool calls', async () => {
+    const user = await createTestUser();
+    claude.reply(
+      ...Array.from({ length: 12 }, () => claudeToolUse('list_alerts', { open_only: true })),
+      claudeText('No campaign has an open alert.'),
+    );
+
+    const res = await ask(user, { question: 'Which campaigns need attention?' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.answer).toBe('No campaign has an open alert.');
+    expect(claude.requests).toHaveLength(13);
+  });
+
+  it('shows the model every show and every report row', async () => {
+    const user = await createTestUser();
+    const campaign = await createTestCampaign(user.id, { ...flight(80, 100) });
+    const shows = await Promise.all(
+      Array.from({ length: 9 }, (_, index) => createTestShow(`Show ${index + 1}`)),
+    );
+    const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+    await testPrisma.metric.createMany({
+      data: Array.from({ length: 70 }, (_, day) => ({
+        campaignId: campaign.id,
+        showId: shows[day % shows.length]!.id,
+        slot: AdSlot.MID_ROLL,
+        country: 'DE',
+        device: Device.CTV,
+        bucket: new Date(today - (day + 1) * DAY_MS + 12 * HOUR_MS),
+        impressions: 100 + day,
+        costMillicents: (100 + day) * 2000,
+      })),
+    });
+    claude.reply(
+      claudeToolUse('campaign_details', { campaign_id: campaign.id, days: 30 }),
+      claudeToolUse('run_report', {
+        group_by: 'DAY',
+        columns: ['impressions'],
+        days: 90,
+        campaign_ids: [],
+      }),
+      claudeText('Done.'),
+    );
+
+    const res = await ask(user, { question: 'How did it do by show and by day?' });
+
+    expect(res.status).toBe(200);
+    const result = (index: number) =>
+      JSON.parse(
+        (claude.requests[index] as Record<string, any>)['messages'].at(-1).content[0].content,
+      );
+    expect(result(1).by_show).toHaveLength(9);
+    expect(result(2).rows.length).toBeGreaterThanOrEqual(70);
+  });
+
+  it('shortens a long alert explanation instead of dropping it', async () => {
+    const owner = await createTestUser({ email: 'owner@example.com' });
+    const show = await createTestShow();
+    const campaign = await createTestCampaign(owner.id, {
+      impressionGoal: 10_000,
+      ...flight(5, 10),
+    });
+    await delivered(campaign.id, show.id, 1000);
+    claude.reply(claudeJson({ explanation: 'It has no approved ad. '.repeat(80) }));
+
+    await alertsService.check();
+
+    const alert = await testPrisma.alert.findFirstOrThrow();
+    const explanation = (alert.details as { explanation?: string }).explanation ?? '';
+    expect(explanation.startsWith('It has no approved ad.')).toBe(true);
+    expect(explanation.length).toBeLessThanOrEqual(1200);
+  });
+
+  it('shortens a long ad check instead of marking it unavailable', async () => {
+    const owner = await createTestUser();
+    const campaign = await createTestCampaign(owner.id);
+    const posterKey = `test-ai/${Date.now()}/poster.jpg`;
+    await fs.mkdir(path.dirname(path.join(env.MEDIA_DIR, posterKey)), { recursive: true });
+    await fs.writeFile(path.join(env.MEDIA_DIR, posterKey), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    const creative = await createApprovedCreative(campaign.id, owner.id, {
+      status: CreativeStatus.PENDING_REVIEW,
+      posterKey,
+    });
+    claude.reply(
+      claudeJson({
+        verdict: 'needs_attention',
+        summary: 'The price text is too small to read on a television. '.repeat(20),
+        issues: Array.from({ length: 12 }, (_, index) => ({
+          kind: 'unreadable_text',
+          detail: `Line ${index + 1} is too small to read from a sofa. `.repeat(15),
+        })),
+      }),
+    );
+
+    await aiService.checkAd(creative.id);
+
+    const checked = await testPrisma.creative.findUniqueOrThrow({ where: { id: creative.id } });
+    const review = checked.aiReview as { status: string; summary: string; issues: unknown[] };
+    expect(review.status).toBe('done');
+    expect(review.summary.length).toBeLessThanOrEqual(600);
+    expect(review.issues).toHaveLength(10);
+  });
+});
+
 describe('OpenAI-compatible and local models', () => {
   it('runs the tool loop and structured output through the chat completions API', async () => {
     const user = await createTestUser();

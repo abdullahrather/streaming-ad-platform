@@ -25,7 +25,7 @@ import { buildTools } from './ai.tools';
 import { AiRefusalError, type AiProvider, type ToolCallRecord } from './providers/types';
 import { logger } from '@/lib/logger';
 
-const BACKGROUND_TIMEOUT_MS = 45_000;
+const BACKGROUND_TIMEOUT_MS = 120_000;
 const MAX_RECOMMENDATIONS = 3;
 
 const DATA_RULE =
@@ -53,6 +53,22 @@ export const plainText = (text: string): string =>
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^(\s*)\*\s+/gm, '$1- ');
 
+/**
+ * Cuts a model's text to a limit instead of rejecting the whole answer: at the last
+ * sentence end that fits, or else at a word, with "…".
+ */
+export const shorten =
+  (max: number) =>
+  (text: string): string => {
+    if (text.length <= max) return text;
+    let end = -1;
+    for (const match of text.slice(0, max).matchAll(/[.!?](?=\s|$)/g)) end = match.index;
+    if (end > max / 2) return text.slice(0, end + 1);
+    const head = text.slice(0, max - 1);
+    const space = head.lastIndexOf(' ');
+    return `${(space > 0 ? head.slice(0, space) : head).trimEnd()}…`;
+  };
+
 export interface AskResult {
   answer: string;
   toolsUsed: string[];
@@ -63,7 +79,13 @@ const askSchema = z.object({
   question: z.string().trim().min(2).max(1000),
   campaignId: z.string().max(64).nullable().optional(),
   history: z
-    .array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(4000) }))
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        // Long answers are shortened rather than refused, so a follow-up always works.
+        content: z.string().transform(shorten(20_000)),
+      }),
+    )
     .max(10)
     .default([]),
 });
@@ -171,22 +193,6 @@ const RECOMMENDATION_SCHEMA = {
   required: ['recommendations'],
   additionalProperties: false,
 };
-
-/**
- * Cuts a model's text to a limit instead of rejecting the whole answer: at the last
- * sentence end that fits, or else at a word, with "…".
- */
-export const shorten =
-  (max: number) =>
-  (text: string): string => {
-    if (text.length <= max) return text;
-    let end = -1;
-    for (const match of text.slice(0, max).matchAll(/[.!?](?=\s|$)/g)) end = match.index;
-    if (end > max / 2) return text.slice(0, end + 1);
-    const head = text.slice(0, max - 1);
-    const space = head.lastIndexOf(' ');
-    return `${(space > 0 ? head.slice(0, space) : head).trimEnd()}…`;
-  };
 
 const suggestionSchema = z.object({
   title: z.string().min(1).transform(shorten(160)),
@@ -441,8 +447,10 @@ const AD_CHECK_SCHEMA = {
 
 const adCheckSchema = z.object({
   verdict: z.enum(['looks_fine', 'needs_attention']),
-  summary: z.string().max(600),
-  issues: z.array(z.object({ kind: z.string(), detail: z.string().max(400) })).max(10),
+  summary: z.string().transform(shorten(600)),
+  issues: z
+    .array(z.object({ kind: z.string(), detail: z.string().transform(shorten(400)) }))
+    .transform((issues) => issues.slice(0, 10)),
 });
 
 const textSchema = (field: string): Record<string, unknown> => ({
@@ -515,7 +523,7 @@ ${DATA_RULE}`,
         prompt: `Now: ${today(now)}.\n\nDiagnosis:\n${JSON.stringify(diagnosis)}\n\nCampaign details:\n${JSON.stringify(details)}`,
         schema: RECOMMENDATION_SCHEMA,
       });
-      parsed = z.object({ recommendations: z.array(suggestionSchema).max(10) }).parse(raw);
+      parsed = z.object({ recommendations: z.array(suggestionSchema) }).parse(raw);
     } catch (error) {
       if (error instanceof AiRefusalError)
         throw new AppError(422, 'The AI model declined to suggest changes.');
@@ -776,7 +784,8 @@ ${DATA_RULE}`,
         }),
         BACKGROUND_TIMEOUT_MS,
       );
-      return z.object({ explanation: z.string().min(1).max(1200) }).parse(raw).explanation;
+      return z.object({ explanation: z.string().min(1).transform(shorten(1200)) }).parse(raw)
+        .explanation;
     } catch (error) {
       logger.error({ err: String(error) }, `AI alert explanation for ${alert.id} failed`);
       return null;
@@ -817,7 +826,7 @@ ${DATA_RULE}`,
         }),
         BACKGROUND_TIMEOUT_MS,
       );
-      return z.object({ summary: z.string().min(1).max(2000) }).parse(raw).summary;
+      return z.object({ summary: z.string().min(1).transform(shorten(2000)) }).parse(raw).summary;
     } catch (error) {
       logger.error({ err: String(error) }, `AI report summary for ${organisationId} failed`);
       return null;

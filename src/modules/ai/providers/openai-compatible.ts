@@ -13,8 +13,6 @@ import {
   type ToolRunResult,
 } from './types';
 
-const DEFAULT_TURNS = 8;
-
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | null | Array<Record<string, unknown>>;
@@ -37,6 +35,15 @@ export class OpenAiCompatibleProvider implements AiProvider {
     readonly model: string,
     private readonly options: { apiKey: string; baseURL: string; timeoutMs: number },
   ) {}
+
+  // A local model has a small context and gets lost in long runs; an API model doesn't.
+  private get maxTurns(): number {
+    return this.name === 'local' ? 8 : 25;
+  }
+
+  private get maxResultChars(): number {
+    return this.name === 'local' ? 40_000 : 400_000;
+  }
 
   private async chat(body: Record<string, unknown>): Promise<ChatResponse> {
     const response = await fetch(`${this.options.baseURL.replace(/\/$/, '')}/chat/completions`, {
@@ -78,7 +85,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
     ];
     const toolCalls: ToolCallRecord[] = [];
 
-    for (let turn = 0; turn < (request.maxTurns ?? DEFAULT_TURNS); turn += 1) {
+    for (let turn = 0; turn < (request.maxTurns ?? this.maxTurns); turn += 1) {
       const { choices } = await this.chat({ messages, tools, tool_choice: 'auto' });
       const choice = choices[0];
       if (!choice) throw new Error(`${this.name} returned no answer.`);
@@ -102,7 +109,10 @@ export class OpenAiCompatibleProvider implements AiProvider {
           input = JSON.parse(call.function.arguments || '{}') as Record<string, unknown>;
           if (!tool) throw new Error(`Unknown tool ${call.function.name}`);
           const value = JSON.stringify(await tool.run(input));
-          content = value.length > 40_000 ? `${value.slice(0, 40_000)}…(truncated)` : value;
+          content =
+            value.length > this.maxResultChars
+              ? `${value.slice(0, this.maxResultChars)}…(truncated)`
+              : value;
           toolCalls.push({ name: call.function.name, input, failed: false });
         } catch (error) {
           content = `Error: ${error instanceof Error ? error.message : String(error)}`;
