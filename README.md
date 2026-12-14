@@ -1,8 +1,18 @@
 # <img src="docs/images/logo.svg" width="40" alt=""> Streaming Ad Platform
 
 [![CI](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![CodeQL](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/codeql.yml/badge.svg)](https://github.com/abdullahrather/streaming-ad-platform/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/abdullahrather/streaming-ad-platform)](https://github.com/abdullahrather/streaming-ad-platform/releases)
+[![License: MIT](https://img.shields.io/github/license/abdullahrather/streaming-ad-platform)](./LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/abdullahrather/streaming-ad-platform)](https://github.com/abdullahrather/streaming-ad-platform/commits/main)
+
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-FF4438?logo=redis&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 An ad platform for a streaming service. Companies upload video ads and plan campaigns as a team, the platform decides which ad plays in each ad break, a real player shows it, every view and click is measured, and a live dashboard shows how each campaign is performing.
 
