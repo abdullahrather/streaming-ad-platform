@@ -76,9 +76,12 @@ test('chips and dragged hours become the new campaign’s targeting', async ({ p
 
 test('an edit can be saved from the first step', async ({ page }) => {
   await signIn(page, 'advertiser@example.com', 'advert1234');
-  await page.getByRole('table').first().getByRole('link').first().click();
+  const link = page.getByRole('table').first().getByRole('link').first();
+  const title = (await link.textContent()) ?? '';
+  await link.click();
+  // Waits for the campaign's page, so the overview's heading is never taken for its name.
   const heading = page.getByRole('heading', { level: 1 });
-  const title = (await heading.textContent()) ?? '';
+  await expect(heading).toHaveText(title);
 
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Campaign name').fill(`${title} (edited)`);

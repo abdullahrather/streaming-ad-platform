@@ -81,7 +81,18 @@ const METRICS: MetricRow[] = [
   [t('Goal delivered'), (row) => row.campaign.deliveryRate, (value) => formatPercent(value, 0)],
 ];
 
-const CompareChart = ({ rows, slots }: { rows: Compared[]; slots: Map<string, number> }) => {
+const CompareChart = ({
+  rows,
+  slots,
+  focus,
+  onFocus,
+}: {
+  rows: Compared[];
+  slots: Map<string, number>;
+  /** The campaign being pointed at, in the chart or the table. */
+  focus: string | null;
+  onFocus: (id: string | null) => void;
+}) => {
   const points = useMemo(() => {
     const byTime = new Map<string, Record<string, number | string>>();
     for (const row of rows) {
@@ -172,7 +183,11 @@ const CompareChart = ({ rows, slots }: { rows: Compared[]; slots: Map<string, nu
               dataKey={row.campaign.id}
               name={row.campaign.title}
               stroke={colour(slots.get(row.campaign.id))}
-              strokeWidth={2}
+              strokeWidth={focus === row.campaign.id ? 3 : 2}
+              strokeOpacity={focus && focus !== row.campaign.id ? 0.2 : 1}
+              className="compare-line"
+              onMouseEnter={() => onFocus(row.campaign.id)}
+              onMouseLeave={() => onFocus(null)}
               dot={false}
               activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }}
               connectNulls
@@ -208,7 +223,12 @@ const CompareChart = ({ rows, slots }: { rows: Compared[]; slots: Map<string, nu
       </ResponsiveContainer>
       <ul className="legend">
         {rows.map((row) => (
-          <li key={row.campaign.id}>
+          <li
+            key={row.campaign.id}
+            data-dim={(focus && focus !== row.campaign.id) || undefined}
+            onMouseEnter={() => onFocus(row.campaign.id)}
+            onMouseLeave={() => onFocus(null)}
+          >
             <Swatch slot={slots.get(row.campaign.id)} /> {row.campaign.title}
           </li>
         ))}
@@ -223,6 +243,7 @@ export const ComparePage = () => {
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
   const [listError, setListError] = useState('');
   const slots = useSlots(selected);
+  const [focus, setFocus] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -252,6 +273,9 @@ export const ComparePage = () => {
     );
 
   const rows = (data ?? []).filter((row) => selected.includes(row.campaign.id));
+  // Marks the pointed-at campaign's column, and dims the others.
+  const cellFocus = (id: string): 'on' | 'off' | undefined =>
+    focus === null ? undefined : focus === id ? 'on' : 'off';
 
   return (
     <>
@@ -268,7 +292,7 @@ export const ComparePage = () => {
       <ErrorNote message={listError || error} />
 
       <section className="card">
-        <fieldset className="checks compare-picker">
+        <fieldset className="chips compare-picker">
           <legend>
             {t('Campaigns ({length} of up to {MAX})', { length: selected.length, MAX })}
           </legend>
@@ -277,7 +301,7 @@ export const ComparePage = () => {
           {campaigns?.map((campaign) => {
             const checked = selected.includes(campaign.id);
             return (
-              <label key={campaign.id}>
+              <label key={campaign.id} className="chip">
                 <input
                   type="checkbox"
                   checked={checked}
@@ -297,17 +321,23 @@ export const ComparePage = () => {
       ) : rows.length > 0 ? (
         <>
           <section className="card">
-            <CompareChart rows={rows} slots={slots} />
+            <CompareChart rows={rows} slots={slots} focus={focus} onFocus={setFocus} />
           </section>
           <section className="card">
             <h2>{t('Side by side')}</h2>
             <div className="table-scroll">
-              <table>
+              <table className="compare-table" onMouseLeave={() => setFocus(null)}>
                 <thead>
                   <tr>
                     <th scope="col">{t('Measure')}</th>
                     {rows.map((row) => (
-                      <th key={row.campaign.id} scope="col" className="num">
+                      <th
+                        key={row.campaign.id}
+                        scope="col"
+                        className="num"
+                        data-focus={cellFocus(row.campaign.id)}
+                        onMouseEnter={() => setFocus(row.campaign.id)}
+                      >
                         <Swatch slot={slots.get(row.campaign.id)} />{' '}
                         <a href={`#/campaigns/${row.campaign.id}`}>{row.campaign.title}</a>
                       </th>
@@ -318,7 +348,12 @@ export const ComparePage = () => {
                   <tr>
                     <th scope="row">{t('Pacing')}</th>
                     {rows.map((row) => (
-                      <td key={row.campaign.id} className="num">
+                      <td
+                        key={row.campaign.id}
+                        className="num"
+                        data-focus={cellFocus(row.campaign.id)}
+                        onMouseEnter={() => setFocus(row.campaign.id)}
+                      >
                         <PacingBadge pacing={row.campaign.pacing} />
                       </td>
                     ))}
@@ -327,7 +362,12 @@ export const ComparePage = () => {
                     <tr key={label}>
                       <th scope="row">{label}</th>
                       {rows.map((row) => (
-                        <td key={row.campaign.id} className="num">
+                        <td
+                          key={row.campaign.id}
+                          className="num"
+                          data-focus={cellFocus(row.campaign.id)}
+                          onMouseEnter={() => setFocus(row.campaign.id)}
+                        >
                           {format(value(row))}
                         </td>
                       ))}

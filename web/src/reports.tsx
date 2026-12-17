@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ApiError,
   api,
@@ -12,7 +13,7 @@ import {
   type User,
 } from './api';
 import { formatDateTime } from './format';
-import { rangeFor } from './hooks';
+import { prefersStill, rangeFor } from './hooks';
 import { ErrorNote, firstError } from './ui';
 import { locale, t } from './i18n';
 
@@ -79,33 +80,84 @@ const canManage = (user: User): boolean =>
   user.role !== 'GUEST' &&
   (user.organisationRole === 'OWNER' || user.organisationRole === 'MANAGER');
 
+interface Sort {
+  column: string;
+  descending: boolean;
+}
+
+/** Row names usable as view transition names, so sorted rows slide to their new place. */
+const rowName = (key: string, index: number): string =>
+  `report-row-${index}-${key.replace(/[^\w-]/g, '-')}`;
+
 const Preview = ({ result }: { result: ReportResult }) => {
   const groupLabel = GROUPINGS.find(([id]) => id === result.groupBy)?.[1] ?? '';
   const columns = COLUMNS.filter(([id]) => result.columns.includes(id));
+  // Rows keep the API's order until a heading is clicked.
+  const [sort, setSort] = useState<Sort | null>(null);
+  const names = new Map(result.rows.map((row, index) => [row.key, rowName(row.key, index)]));
+
+  const rows = sort
+    ? [...result.rows].sort((a, b) => {
+        const difference =
+          sort.column === 'label'
+            ? a.label.localeCompare(b.label, locale, { numeric: true })
+            : (a.values[sort.column] ?? 0) - (b.values[sort.column] ?? 0);
+        return sort.descending ? -difference : difference;
+      })
+    : result.rows;
+
+  const sortBy = (column: string) => {
+    const next = {
+      column,
+      // Numbers start with the biggest; names start from A.
+      descending: sort?.column === column ? !sort.descending : column !== 'label',
+    };
+    if (!document.startViewTransition || prefersStill()) return setSort(next);
+    document.startViewTransition({
+      update: () => flushSync(() => setSort(next)),
+      types: ['sort'],
+    });
+  };
+
+  const heading = (id: string, label: string, className?: string) => {
+    const active = sort?.column === id;
+    return (
+      <th
+        key={id}
+        scope="col"
+        className={className}
+        aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
+      >
+        <button type="button" className="sort-button" onClick={() => sortBy(id)}>
+          {label}
+          <span className="sort-arrow" data-active={active || undefined} aria-hidden="true">
+            {active && !sort.descending ? '↑' : '↓'}
+          </span>
+        </button>
+      </th>
+    );
+  };
+
   return (
-    <div className="table-scroll">
+    <div className="table-scroll report-scroll">
       <table className="report-table">
         <caption className="sr-only">{t('Report preview')}</caption>
         <thead>
           <tr>
-            <th scope="col">{groupLabel}</th>
-            {columns.map(([id, label]) => (
-              <th key={id} scope="col" className="num">
-                {label}
-              </th>
-            ))}
+            {heading('label', groupLabel)}
+            {columns.map(([id, label]) => heading(id, label, 'num'))}
           </tr>
         </thead>
         <tbody>
-          {result.rows.length === 0 ? (
+          {rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length + 1} className="empty">
                 {t('No delivery in this period.')}
               </td>
             </tr>
           ) : (
-            result.rows.map((row) => (
-              <tr key={row.key}>
+            rows.map((row) => (
+              <tr key={row.key} style={{ viewTransitionName: names.get(row.key) }}>
                 <th scope="row">{row.label}</th>
                 {columns.map(([id]) => (
                   <td key={id} className="num">
