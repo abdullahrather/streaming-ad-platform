@@ -2787,3 +2787,113 @@ dialog.sheet form {
     animation: none;
   }
 }
+
+/* Report preview: sortable headings that stay in view, rows that slide when sorted */
+.report-scroll {
+  max-height: min(70vh, 640px);
+  overflow: auto;
+}
+
+.report-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.report-table tfoot th,
+.report-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--border);
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort-button:hover {
+  color: var(--ink);
+}
+
+.sort-arrow {
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    rotate 0.25s var(--ease-out);
+}
+
+.sort-button:hover .sort-arrow {
+  opacity: 0.5;
+}
+
+.sort-arrow[data-active] {
+  opacity: 1;
+  color: var(--accent-ink);
+}
+
+/* Sorting moves only the rows: the rest of the page stays put */
+html:active-view-transition-type(sort)::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--ease-out);
+}
+
+/* Compare: pointing at a campaign in the chart, legend or table lights it up everywhere */
+.compare-line path {
+  transition:
+    stroke-opacity 0.2s,
+    stroke-width 0.2s;
+}
+
+.legend li {
+  cursor: default;
+  transition: opacity 0.2s;
+}
+
+.legend li[data-dim] {
+  opacity: 0.35;
+}
+
+.compare-table [data-focus] {
+  transition:
+    opacity 0.2s,
+    background-color 0.2s;
+}
+
+.compare-table [data-focus='on'] {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.compare-table [data-focus='off'] {
+  opacity: 0.45;
+}
+
+.chip:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-line path,
+  .legend li,
+  .compare-table [data-focus],
+  .sort-arrow {
+    transition: none;
+  }
+}
