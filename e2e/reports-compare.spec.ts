@@ -16,8 +16,13 @@ test('report headings sort the preview, biggest first, then the other way', asyn
 
   const table = page.locator('.report-table');
   const heading = table.getByRole('columnheader', { name: /Impressions/ });
-  const column = table.locator('tbody tr').locator('td').first();
+  await expect(heading).toBeVisible();
+  const index = await table
+    .locator('thead th')
+    .evaluateAll((cells) => cells.findIndex((cell) => /Impressions/.test(cell.textContent ?? '')));
+  const column = table.locator(`tbody tr > :nth-child(${index + 1})`);
   await expect(column.first()).toHaveText(/\d/);
+  expect(await column.count()).toBeGreaterThan(1);
 
   await heading.getByRole('button').click();
   await expect(heading).toHaveAttribute('aria-sort', 'descending');
