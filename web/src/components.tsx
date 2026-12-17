@@ -126,18 +126,22 @@ export interface Kpi {
 /** Counts from the old value to the new one, so a change is easy to notice. */
 const Ticker = ({ value, format }: { value: number; format: (value: number) => string }) => {
   const [shown, setShown] = useState(value);
-  const from = useRef(value);
+  // The number on screen, so a new value mid-count carries on from it.
+  const onScreen = useRef(value);
 
   useEffect(() => {
-    const start = from.current;
-    from.current = value;
-    if (start === value || prefersStill()) return setShown(value);
+    const start = onScreen.current;
+    if (start === value || prefersStill()) {
+      onScreen.current = value;
+      return setShown(value);
+    }
     const began = performance.now();
     let frame = 0;
     const step = (now: number) => {
-      const progress = Math.min((now - began) / 700, 1);
+      const progress = Math.min(Math.max((now - began) / 700, 0), 1);
       const eased = 1 - (1 - progress) ** 3;
-      setShown(start + (value - start) * eased);
+      onScreen.current = start + (value - start) * eased;
+      setShown(onScreen.current);
       if (progress < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);

@@ -41,3 +41,40 @@ test('with reduced motion, a new range shows its numbers without counting', asyn
   await expect(impressions).toHaveText(landed ?? '');
   await context.close();
 });
+
+/** "7.6m" or "583.4k" as a number. */
+const amount = (text: string | null): number => {
+  const match = /([\d.,]+)\s*([km]?)/i.exec(text ?? '');
+  if (!match) return NaN;
+  const scale = { k: 1e3, m: 1e6 }[match[2]?.toLowerCase() ?? ''] ?? 1;
+  return Number(match[1]?.replace(/,/g, '')) * scale;
+};
+
+test('a new range mid-count carries on from the number on screen', async ({ page }) => {
+  await page.clock.install();
+  await signIn(page, 'advertiser@example.com', 'advert1234');
+  const impressions = page.locator('.kpi').filter({ hasText: 'Impressions' }).locator('dd').first();
+  await expect(impressions).toHaveText(/\d/);
+  const summary = (range: string) =>
+    page
+      .waitForResponse((response) => response.url().includes('/analytics/summary'), {
+        timeout: 5000,
+      })
+      .then(() => range);
+
+  // From here on, animation frames only run when the test moves the clock.
+  await page.clock.pauseAt(Date.now() + 1000);
+  const month = summary('30d');
+  await page.getByRole('button', { name: '30 days', exact: true }).click();
+  await month;
+  await page.clock.runFor(250);
+  const midway = amount(await impressions.textContent());
+
+  const day = summary('24h');
+  await page.getByRole('button', { name: '24 hours', exact: true }).click();
+  await day;
+  await page.clock.runFor(20);
+
+  // Counting down to the smaller 24-hour total starts from the number shown, not above it.
+  expect(amount(await impressions.textContent())).toBeLessThanOrEqual(midway);
+});
