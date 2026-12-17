@@ -2,6 +2,7 @@
 export const de: Record<string, string> = {
   ' · last sent {dateTime}': ' · zuletzt gesendet {dateTime}',
   ' · next {dateTime}': ' · nächster Versand {dateTime}',
+  '(hold to confirm)': '(zum Bestätigen gedrückt halten)',
   ', or on Windows run': ', oder unter Windows ausführen:',
   ', which takes priority over the dashboard. Change them there and restart the API.':
     ', die Vorrang vor dem Dashboard haben. Ändern Sie sie dort und starten Sie die API neu.',
@@ -451,6 +452,7 @@ export const de: Record<string, string> = {
   'Owners can add credit by card.': 'Inhaber können Guthaben per Karte aufladen.',
   'Owners manage the team and campaigns.': 'Inhaber verwalten das Team und die Kampagnen.',
   Page: 'Seite',
+  'Pause “{title}”?': '„{title}“ pausieren?',
   PDF: 'PDF',
   Pacing: 'Pacing',
   'Page {page} of {totalPages}': 'Seite {page} von {totalPages}',

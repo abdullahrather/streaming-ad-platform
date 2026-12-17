@@ -6,7 +6,7 @@
  * from any step.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { hold, signIn } from './helpers';
 
 const dragHours = async (page: Page, from: number, to: number) => {
   const start = await page.locator(`[data-hour="${from}"]`).boundingBox();
@@ -68,9 +68,12 @@ test('chips and dragged hours become the new campaign’s targeting', async ({ p
   });
   await expect(page.getByRole('heading', { level: 1, name: 'Evening Drag Test' })).toBeVisible();
 
-  // Leaves the shared database as it was.
-  page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Delete' }).click();
+  // Leaves the shared database as it was. Delete needs holding: a short press does nothing.
+  const remove = page.getByRole('button', { name: /^Delete/ });
+  await hold(page, remove, 200);
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole('heading', { level: 1, name: 'Evening Drag Test' })).toBeVisible();
+  await hold(page, remove);
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 });
 
