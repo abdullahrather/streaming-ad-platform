@@ -1042,6 +1042,17 @@ a.button {
   margin: 0;
 }
 
+/* Seven tiles that can't share one row split four and three, not six and one */
+.kpi-frame {
+  container-type: inline-size;
+}
+
+@container (min-width: 600px) and (max-width: 1010px) {
+  .kpis:has(> :nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .kpi {
   display: flex;
   flex-direction: column;

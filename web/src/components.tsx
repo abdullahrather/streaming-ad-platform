@@ -227,18 +227,20 @@ export const Kpis = ({
     ...extra,
   ];
   return (
-    <dl className="kpis kpis-aligned">
-      {items.map((item) => (
-        <div key={item.label} className="card kpi">
-          <dt>{item.label}</dt>
-          <dd>
-            <Ticker value={item.value} format={item.format} />
-          </dd>
-          {item.change !== undefined && <ChangeNote change={item.change} period={period} />}
-          {item.trend && <Sparkline values={item.trend} />}
-        </div>
-      ))}
-    </dl>
+    <div className="kpi-frame">
+      <dl className="kpis kpis-aligned">
+        {items.map((item) => (
+          <div key={item.label} className="card kpi">
+            <dt>{item.label}</dt>
+            <dd>
+              <Ticker value={item.value} format={item.format} />
+            </dd>
+            {item.change !== undefined && <ChangeNote change={item.change} period={period} />}
+            {item.trend && <Sparkline values={item.trend} />}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 };
 
