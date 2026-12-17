@@ -18,7 +18,7 @@ import {
   VerifyEmail,
 } from './auth-pages';
 import { ROLE_NAMES } from './format';
-import { useTheme } from './hooks';
+import { prefersStill, useTheme } from './hooks';
 import { CampaignPage, Overview } from './pages';
 import { ReportsPage } from './reports';
 import { Shell } from './shell';
@@ -72,8 +72,7 @@ const App = () => {
   useEffect(() => {
     // Pages cross-fade where the browser can, unless reduced motion is on.
     const onChange = () => {
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!document.startViewTransition || still) return setRoute(readRoute());
+      if (!document.startViewTransition || prefersStill()) return setRoute(readRoute());
       document.startViewTransition(() => flushSync(() => setRoute(readRoute())));
     };
     window.addEventListener('hashchange', onChange);

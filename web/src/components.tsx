@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -17,7 +17,7 @@ import {
   formatPercent,
   formatTick,
 } from './format';
-import { RANGES } from './hooks';
+import { RANGES, prefersStill } from './hooks';
 import { language, locale, t } from './i18n';
 
 const PACING: Record<Pacing, { label: string; icon: string; tone: string }> = {
@@ -116,15 +116,59 @@ const ChangeNote = ({ change, period }: { change: Change | null; period: string 
 
 export interface Kpi {
   label: string;
-  value: string;
+  value: number;
+  format: (value: number) => string;
   change?: Change | null;
+  /** Values over the period, drawn as a small line under the number. */
+  trend?: number[];
 }
+
+/** Counts from the old value to the new one, so a change is easy to notice. */
+const Ticker = ({ value, format }: { value: number; format: (value: number) => string }) => {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+
+  useEffect(() => {
+    const start = from.current;
+    from.current = value;
+    if (start === value || prefersStill()) return setShown(value);
+    const began = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const progress = Math.min((now - began) / 700, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      setShown(start + (value - start) * eased);
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <>{format(shown)}</>;
+};
+
+/** A small line and area for a KPI card, spread between its own lowest and highest value. */
+const Sparkline = ({ values }: { values: number[] }) => {
+  if (values.length < 2) return null;
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || 1;
+  const at = (value: number, index: number) =>
+    `${((index / (values.length - 1)) * 100).toFixed(2)},${(28 - ((value - low) / span) * 24).toFixed(2)}`;
+  const line = values.map((value, index) => `${index ? 'L' : 'M'}${at(value, index)}`).join('');
+  return (
+    <svg className="sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+      <path className="sparkline-area" d={`${line}L100,32L0,32Z`} />
+      <path className="sparkline-line" d={line} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+};
 
 export const Kpis = ({
   totals,
   spendCents,
   previous,
   period = t('previous period'),
+  points,
   extra = [],
 }: {
   totals: Totals;
@@ -132,51 +176,87 @@ export const Kpis = ({
   /** The period before, for showing change. */
   previous?: PeriodTotals;
   period?: string;
+  /** The period's points, for the sparklines. */
+  points?: Point[];
   extra?: Kpi[];
 }) => {
   const hadDelivery = (previous?.impressions ?? 0) > 0;
+  const trend = (key: 'impressions' | 'clicks' | 'ctr' | 'completionRate') =>
+    points ? { trend: points.map((point) => point[key]) } : {};
   const items: Kpi[] = [
     {
       label: t('Impressions'),
-      value: formatCompact(totals.impressions),
+      value: totals.impressions,
+      format: formatCompact,
+      ...trend('impressions'),
       ...(previous ? { change: countChange(totals.impressions, previous.impressions) } : {}),
     },
     {
       label: t('Clicks'),
-      value: formatCompact(totals.clicks),
+      value: totals.clicks,
+      format: formatCompact,
+      ...trend('clicks'),
       ...(previous ? { change: countChange(totals.clicks, previous.clicks) } : {}),
     },
     {
       label: t('Click-through rate'),
-      value: formatPercent(totals.ctr, 2),
+      value: totals.ctr,
+      format: (value) => formatPercent(value, 2),
+      ...trend('ctr'),
       ...(previous ? { change: rateChange(totals.ctr, previous.ctr, hadDelivery) } : {}),
     },
     {
       label: t('Ads watched to the end'),
-      value: formatPercent(totals.completionRate),
+      value: totals.completionRate,
+      format: (value) => formatPercent(value),
+      ...trend('completionRate'),
       ...(previous
         ? { change: rateChange(totals.completionRate, previous.completionRate, hadDelivery) }
         : {}),
     },
     {
       label: t('Spend'),
-      value: formatEuros(spendCents),
+      value: spendCents,
+      format: formatEuros,
       ...(previous ? { change: countChange(spendCents, previous.spendCents, true) } : {}),
     },
     ...extra,
   ];
   return (
-    <dl className="kpis">
+    <dl className="kpis kpis-aligned">
       {items.map((item) => (
         <div key={item.label} className="card kpi">
           <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+          <dd>
+            <Ticker value={item.value} format={item.format} />
+          </dd>
           {item.change !== undefined && <ChangeNote change={item.change} period={period} />}
+          {item.trend && <Sparkline values={item.trend} />}
         </div>
       ))}
     </dl>
   );
 };
+
+/** Grey blocks in the shape of the KPI row and a chart, while the first data loads. */
+export const PageSkeleton = () => (
+  <div className="skeleton-page" role="status">
+    <span className="sr-only">{t('Loading…')}</span>
+    <div className="kpis" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <div key={index} className="card kpi">
+          <span className="skeleton skeleton-label" />
+          <span className="skeleton skeleton-value" />
+          <span className="skeleton skeleton-line" />
+        </div>
+      ))}
+    </div>
+    <div className="card" aria-hidden="true">
+      <span className="skeleton skeleton-label" />
+      <span className="skeleton skeleton-chart" />
+    </div>
+  </div>
+);
 
 export { countChange };
 
@@ -226,6 +306,7 @@ const Trend = ({
 }) => {
   const hourly = isHourly(points);
   const gradient = `fill-${dataKey}`;
+  const colour = dataKey === 'impressions' ? 'var(--series-1)' : 'var(--series-2)';
   return (
     <figure className="chart">
       <figcaption>{title}</figcaption>
@@ -233,8 +314,8 @@ const Trend = ({
         <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="var(--series-1)" stopOpacity={0} />
+              <stop offset="0%" stopColor={colour} stopOpacity={0.35} />
+              <stop offset="100%" stopColor={colour} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
@@ -268,11 +349,14 @@ const Trend = ({
           <Area
             type="monotone"
             dataKey={dataKey}
-            stroke="var(--series-1)"
+            stroke={colour}
             strokeWidth={2}
             fill={`url(#${gradient})`}
             activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }}
-            isAnimationActive={false}
+            // Moves from the old line to the new one when the range changes.
+            isAnimationActive={!prefersStill()}
+            animationDuration={600}
+            animationEasing="ease-out"
           />
         </AreaChart>
       </ResponsiveContainer>

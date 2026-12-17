@@ -4,6 +4,10 @@ import { t } from './i18n';
 
 const REFRESH_MS = 5000;
 
+/** True when the visitor asked for reduced motion: animations then jump to their end. */
+export const prefersStill = (): boolean =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const RANGES = [
   { id: '24h', label: t('24 hours'), hours: 24 },
   { id: '7d', label: t('7 days'), hours: 24 * 7 },

@@ -1043,7 +1043,10 @@ a.button {
 }
 
 .kpi {
-  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.15rem 0.9rem;
+  overflow: hidden;
 }
 
 .kpi dt {
@@ -1056,8 +1059,8 @@ a.button {
 }
 
 .kpi dd {
-  margin: 0.4rem 0 0;
-  font-size: 1.75rem;
+  margin: 0.45rem 0 0;
+  font-size: 2rem;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -1082,6 +1085,104 @@ a.button {
 
 .change-flat {
   color: var(--ink-2);
+}
+
+/* Labels, numbers, changes and sparklines line up across a row, even when a label wraps */
+@supports (grid-template-rows: subgrid) {
+  .kpis-aligned .kpi {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .kpis-aligned .kpi dt {
+    align-self: end;
+  }
+}
+
+/* Sparkline under a KPI: the period's shape at a glance */
+.sparkline {
+  display: block;
+  width: calc(100% + 2.3rem);
+  height: 34px;
+  margin: auto -1.15rem -0.9rem;
+  padding-top: 0.75rem;
+  align-self: end;
+  overflow: visible;
+}
+
+.sparkline-line {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.sparkline-area {
+  fill: var(--series-1);
+  opacity: 0.12;
+}
+
+.sparkline path {
+  transition: d 0.6s var(--ease-out);
+}
+
+/* Loading: grey blocks shaped like the page, with a light sweeping across */
+.skeleton-page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+      90deg,
+      transparent 30%,
+      color-mix(in srgb, var(--ink) 6%, transparent) 50%,
+      transparent 70%
+    )
+    0 0 / 200% 100% var(--raised);
+  animation: shimmer 1.4s linear infinite;
+}
+
+.skeleton-label {
+  width: 45%;
+  height: 0.7rem;
+}
+
+.skeleton-value {
+  width: 60%;
+  height: 2rem;
+  margin-top: 0.6rem;
+}
+
+.skeleton-line {
+  width: 80%;
+  height: 0.7rem;
+  margin-top: 0.5rem;
+}
+
+.skeleton-chart {
+  height: 220px;
+  margin-top: 1rem;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .sparkline path {
+    transition: none;
+  }
 }
 
 /* Charts */
