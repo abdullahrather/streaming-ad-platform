@@ -6,7 +6,7 @@
   --sidebar: #f4f4f5;
   --ink: #09090b;
   --ink-2: #52525b;
-  --muted: #71717a;
+  --muted: #6b6b74;
   --grid: #ececef;
   --axis: #d4d4d8;
   --border: #e4e4e7;
@@ -24,11 +24,11 @@
   --shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -12px rgba(9, 9, 11, 0.12);
   --good: #15803d;
   --good-wash: rgba(22, 163, 74, 0.1);
-  --warning: #a16207;
+  --warning: #9a5c06;
   --warning-wash: rgba(234, 179, 8, 0.16);
   --serious: #c2410c;
   --serious-wash: rgba(249, 115, 22, 0.12);
-  --critical: #dc2626;
+  --critical: #c81f1f;
   --critical-wash: rgba(239, 68, 68, 0.06);
   --critical-line: rgba(239, 68, 68, 0.3);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -79,7 +79,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font:
-    14.5px/1.55 'Geist Variable',
+    15px/1.55 'Geist Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -132,7 +132,7 @@ input[type='radio'] {
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .card {
@@ -255,7 +255,7 @@ input[type='radio'] {
 .brand-name span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   text-overflow: ellipsis;
 }
 
@@ -274,7 +274,7 @@ input[type='radio'] {
   padding: 0 0.65rem 0.3rem;
   color: var(--muted);
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -455,7 +455,7 @@ kbd {
   background: var(--raised);
   color: var(--ink-2);
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -589,7 +589,7 @@ kbd {
 
 .account-menu .who span {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .menu-item {
@@ -708,7 +708,7 @@ kbd {
 .palette-hint {
   margin-left: auto;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .palette .palette-empty {
@@ -881,7 +881,7 @@ kbd {
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.3rem;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .live-dot {
@@ -966,7 +966,7 @@ a.button {
   background: none;
   color: var(--accent-ink);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -1052,7 +1052,7 @@ a.button {
 .kpi dt {
   color: var(--muted);
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1200,7 +1200,7 @@ a.button {
 .chart figcaption {
   margin-bottom: 0.4rem;
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .tooltip {
@@ -1209,7 +1209,7 @@ a.button {
   border-radius: 10px;
   background: var(--raised);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .tooltip-label {
@@ -1366,7 +1366,7 @@ table {
 th {
   color: var(--muted);
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-align: left;
@@ -1452,7 +1452,7 @@ label {
   display: grid;
   gap: 0.35rem;
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
@@ -1682,7 +1682,7 @@ dialog form {
 .checks legend {
   margin-bottom: 0.3rem;
   padding: 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
 }
 
@@ -1764,7 +1764,7 @@ dialog form {
   margin: 0.5rem 0 0;
   padding: 0;
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   list-style: none;
 }
 
@@ -2024,7 +2024,7 @@ details > summary {
 /* A note under a figure, as a second dd, so it doesn't get the figure's large type. */
 .kpi dd.kpi-note-line {
   margin-top: 0.3rem;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -2140,7 +2140,7 @@ dialog.sheet form {
   border: 2px solid var(--track);
   border-radius: 50%;
   background: var(--surface);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   transition:
     border-color 0.3s,
@@ -2302,7 +2302,7 @@ dialog.sheet form {
 .chips-hint {
   align-self: center;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 /* Segmented radios */
@@ -2392,7 +2392,7 @@ dialog.sheet form {
   left: 0;
   color: var(--muted);
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -2453,7 +2453,7 @@ dialog.sheet form {
   }
 
   .hour span {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -2658,7 +2658,7 @@ dialog.sheet form {
   border-radius: 999px;
   background: var(--raised);
   color: var(--ink-2);
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   animation: turn-in 0.3s var(--ease-out) both;
 }
 
