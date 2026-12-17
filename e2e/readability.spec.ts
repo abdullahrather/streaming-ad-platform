@@ -53,3 +53,19 @@ for (const theme of ['dark', 'light']) {
     }
   });
 }
+
+test('on a phone the campaign schedule has no text under 12 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, 'advertiser@example.com', 'advert1234');
+  await page.getByRole('button', { name: 'New campaign' }).click();
+  await page.getByLabel('Campaign name').fill('Phone Check');
+  await page.getByLabel('Advertiser').fill('Brightline Media');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByText('Germany').click();
+  await page.getByText('Connected TV').click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('.hour').first()).toBeVisible();
+
+  const smallest = await smallestText(page);
+  expect(smallest.size, smallest.where).toBeGreaterThanOrEqual(12);
+});
