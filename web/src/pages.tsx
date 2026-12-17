@@ -11,6 +11,7 @@ import {
   ForecastComparison,
   Kpis,
   PacingBadge,
+  PageSkeleton,
   Progress,
   RangePicker,
   StatusBadge,
@@ -153,6 +154,7 @@ export const Overview = ({ user, onOpen }: { user: User; onOpen: (id: string) =>
             spendCents={data.summary.current.spendCents}
             previous={data.summary.previous}
             period={previousLabel(rangeId)}
+            points={data.points}
           />
           <Trends points={data.points} />
           {data.campaigns.length > 0 ? (
@@ -166,7 +168,7 @@ export const Overview = ({ user, onOpen }: { user: User; onOpen: (id: string) =>
           )}
         </>
       ) : (
-        !error && <p className="empty">{t('Loading…')}</p>
+        !error && <PageSkeleton />
       )}
 
       {briefing && (
@@ -340,15 +342,18 @@ export const CampaignPage = ({
             spendCents={campaign.spendCents}
             previous={data.previous}
             period={previousLabel(rangeId)}
+            points={data.timeseries}
             extra={[
               {
                 label: t('Reach'),
-                value: formatCompact(data.reach),
+                value: data.reach,
+                format: formatCompact,
                 change: countChange(data.reach, data.previous.reach),
               },
               {
                 label: t('Average frequency'),
-                value: data.averageFrequency ? `${formatDecimal(data.averageFrequency)}×` : '–',
+                value: data.averageFrequency,
+                format: (value) => (value ? `${formatDecimal(value)}×` : '–'),
                 // Seeing an ad more often isn't good or bad in itself, so it isn't coloured.
                 change: countChange(data.averageFrequency, data.previous.averageFrequency, true),
               },
@@ -423,7 +428,7 @@ export const CampaignPage = ({
           )}
         </>
       ) : (
-        !error && <p className="empty">{t('Loading…')}</p>
+        !error && <PageSkeleton />
       )}
     </>
   );
