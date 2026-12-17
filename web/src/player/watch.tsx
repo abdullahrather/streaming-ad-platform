@@ -1,4 +1,5 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/geist';
 import { COUNTRY_LABELS, DEVICE_LABELS } from '../format';
@@ -39,6 +40,22 @@ const EVENT_NAMES: Record<string, string> = {
 const VIEWER_KEY = 'northlight-viewer';
 const CONSENT_KEY = 'northlight-consent';
 const MID_ROLL_ADS = 2;
+
+/** True when the visitor asked for reduced motion. */
+const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Seconds as m:ss, the way ad countdowns show them. */
+const clock = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/** Each show's art has its own name, so its poster can grow into the player. */
+const artName = (show: Show): string => `art-${show.id}`;
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+  </svg>
+);
 
 const stored = (key: string): string | null => {
   try {
@@ -90,6 +107,8 @@ const Watch = ({ show, onBack }: { show: Show; onBack: () => void }) => {
   const [finished, setFinished] = useState(false);
   const [currentAd, setCurrentAd] = useState<VastAd | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [adPosition, setAdPosition] = useState({ index: 1, total: 1 });
+  const [adProgress, setAdProgress] = useState(0);
   const [log, setLog] = useState<LogLine[]>([]);
   const [consent, setConsent] = useState(stored(CONSENT_KEY) === 'yes');
 
@@ -120,6 +139,8 @@ const Watch = ({ show, onBack }: { show: Show; onBack: () => void }) => {
     }
 
     write(`Serving ${ad.advertiser}: ${ad.title}`);
+    setAdProgress(0);
+    setSecondsLeft(0);
     setCurrentAd(ad);
     await playAd(adVideo.current, ad, {
       onEvent: (event) => write(EVENT_NAMES[event] ?? event),
@@ -135,6 +156,7 @@ const Watch = ({ show, onBack }: { show: Show; onBack: () => void }) => {
       const breakId = crypto.randomUUID();
       const token = await playerToken(consent);
       for (let position = 0; position < ads; position += 1) {
+        setAdPosition({ index: position + 1, total: ads });
         if (!(await playOne(slot, breakId, token))) break;
       }
     } catch (error) {
@@ -211,12 +233,21 @@ const Watch = ({ show, onBack }: { show: Show; onBack: () => void }) => {
 
   return (
     <main className="watch">
-      <button type="button" className="text-button" onClick={onBack}>
+      <div className="backdrop" aria-hidden="true">
+        <img src={show.posterUrl} alt="" />
+      </div>
+
+      <button type="button" className="back" onClick={onBack}>
         ← All shows
       </button>
+      <header className="show-head">
+        <p className="eyebrow">{show.genre}</p>
+        <h1>{show.title}</h1>
+        <p className="quiet">Episode 1 · Ads play before, during and after.</p>
+      </header>
 
       <div className="stage">
-        <div className="screen">
+        <div className="screen" style={{ viewTransitionName: artName(show) }}>
           <video
             ref={episode}
             src={show.videoUrl}
@@ -227,88 +258,173 @@ const Watch = ({ show, onBack }: { show: Show; onBack: () => void }) => {
             onTimeUpdate={onTimeUpdate}
             onEnded={() => void onEnded()}
           />
-          <video ref={adVideo} hidden={!currentAd} playsInline aria-label="Advertisement" />
+          <video
+            ref={adVideo}
+            hidden={!currentAd}
+            playsInline
+            aria-label="Advertisement"
+            onTimeUpdate={(event) => {
+              const { currentTime, duration } = event.currentTarget;
+              if (duration) setAdProgress(currentTime / duration);
+            }}
+          />
 
           {currentAd && (
-            <div className="ad-bar">
-              <span>
-                Ad · {currentAd.advertiser} · {secondsLeft}s
-              </span>
-              <button type="button" onClick={learnMore}>
-                Learn more
-              </button>
+            <div className="ad-ui">
+              <p className="ad-count">
+                <span className="ad-badge">Ad</span>
+                {adPosition.total > 1 && `${adPosition.index} of ${adPosition.total} · `}
+                {secondsLeft > 0 && clock(secondsLeft)}
+              </p>
+              <div className="ad-foot">
+                <p className="ad-who">
+                  <strong>{currentAd.advertiser}</strong>
+                  <span>{currentAd.title}</span>
+                </p>
+                <button type="button" className="learn-more" onClick={learnMore}>
+                  Learn more
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5 11 11 5M6 5h5v5" />
+                  </svg>
+                </button>
+              </div>
+              <div
+                className="ad-progress"
+                style={{ transform: `scaleX(${adProgress})` }}
+                aria-hidden="true"
+              />
             </div>
           )}
 
           {!started && (
             <button type="button" className="play" onClick={() => void start()}>
-              ▶ Play
+              <span className="play-icon">
+                <PlayIcon />
+              </span>
+              Play
             </button>
           )}
           {finished && <p className="finished">Thanks for watching</p>}
         </div>
 
         <aside className="panel">
-          <h2>Pretend you are watching from</h2>
-          <label>
-            Country
-            <select
-              value={country}
-              disabled={started}
-              onChange={(event) => setCountry(event.target.value)}
-            >
-              {Object.entries(COUNTRY_LABELS).map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Device
-            <select
-              value={device}
-              disabled={started}
-              onChange={(event) => setDevice(event.target.value)}
-            >
-              {Object.entries(DEVICE_LABELS).map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <section>
+            <h2>Pretend you are watching from</h2>
+            <label>
+              Country
+              <select
+                value={country}
+                disabled={started}
+                onChange={(event) => setCountry(event.target.value)}
+              >
+                {Object.entries(COUNTRY_LABELS).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Device
+              <select
+                value={device}
+                disabled={started}
+                onChange={(event) => setDevice(event.target.value)}
+              >
+                {Object.entries(DEVICE_LABELS).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
 
-          <label className="consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(event) => void changeConsent(event.target.checked)}
-            />
-            Use what I watch to choose ads
-          </label>
-          <button type="button" className="text-button" onClick={() => void downloadData()}>
-            Download my data
-          </button>
-          <button type="button" className="text-button" onClick={() => void deleteData()}>
-            Delete my data
-          </button>
+          <section>
+            <label className="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={consent}
+                onChange={(event) => void changeConsent(event.target.checked)}
+              />
+              Use what I watch to choose ads
+            </label>
+            <div className="data-actions">
+              <button type="button" onClick={() => void downloadData()}>
+                Download my data
+              </button>
+              <button type="button" onClick={() => void deleteData()}>
+                Delete my data
+              </button>
+            </div>
+          </section>
 
-          <h2>What the player reports</h2>
-          <ol className="log" aria-live="polite">
-            {log.length === 0 && <li className="quiet">Press play to begin.</li>}
-            {log.map((line) => (
-              <li key={line.id}>
-                <span>{line.time}</span> {line.text}
-              </li>
-            ))}
-          </ol>
+          <section className="log-section">
+            <h2>What the player reports</h2>
+            <ol className="log" aria-live="polite">
+              {log.length === 0 && <li className="quiet">Press play to begin.</li>}
+              {log.map((line) => (
+                <li key={line.id}>
+                  <time>{line.time}</time> {line.text}
+                </li>
+              ))}
+            </ol>
+          </section>
         </aside>
       </div>
-
-      <h1>{show.title}</h1>
-      <p className="quiet">{show.genre} · Episode 1 · Ads play before, during and after.</p>
     </main>
+  );
+};
+
+/** A poster that starts a silent preview of the episode when it is pointed at or focused. */
+const Poster = ({ show, onOpen }: { show: Show; onOpen: () => void }) => {
+  const timer = useRef(0);
+  const [preview, setPreview] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  const begin = (): void => {
+    if (still()) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setPreview(true), 450);
+  };
+  const end = (): void => {
+    window.clearTimeout(timer.current);
+    setPreview(false);
+    setReady(false);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return (
+    <li>
+      <button
+        type="button"
+        className="poster"
+        onClick={onOpen}
+        onPointerEnter={begin}
+        onPointerLeave={end}
+        onFocus={begin}
+        onBlur={end}
+      >
+        <span className="art" style={{ viewTransitionName: artName(show) }}>
+          <img src={show.posterUrl} alt="" />
+          {preview && (
+            <video
+              src={show.videoUrl}
+              muted
+              autoPlay
+              loop
+              playsInline
+              aria-hidden="true"
+              data-ready={ready || undefined}
+              onPlaying={() => setReady(true)}
+            />
+          )}
+        </span>
+        <strong>{show.title}</strong>
+        <span className="quiet">{show.genre}</span>
+      </button>
+    </li>
   );
 };
 
@@ -324,33 +440,55 @@ const App = () => {
       .catch(() => setError('The catalogue could not be loaded.'));
   }, []);
 
+  /** Opens or leaves a show; where the browser can, the poster grows into the player. */
+  const open = (show: Show | null): void => {
+    const change = (): void => {
+      flushSync(() => setSelected(show));
+      window.scrollTo(0, 0);
+    };
+    if (!document.startViewTransition || still()) return change();
+    document.startViewTransition(change);
+  };
+
+  const featured = shows?.[0];
+
   return (
     <>
       <header className="site-header">
-        <button type="button" className="logo" onClick={() => setSelected(null)}>
+        <button type="button" className="logo" onClick={() => open(null)}>
+          <span className="logo-mark" aria-hidden="true" />
           Northlight
         </button>
         <span className="quiet">Demo streaming site. All shows and ads are fictional.</span>
       </header>
 
       {selected ? (
-        <Watch key={selected.id} show={selected} onBack={() => setSelected(null)} />
+        <Watch key={selected.id} show={selected} onBack={() => open(null)} />
       ) : (
         <main className="catalogue">
-          <h1>Watch now</h1>
+          {featured && (
+            <section className="hero" aria-labelledby="featured-title">
+              <img src={featured.posterUrl} alt="" />
+              <div className="hero-copy">
+                <p className="eyebrow">Featured · {featured.genre}</p>
+                <h1 id="featured-title">{featured.title}</h1>
+                <p>Episode 1 is streaming now, with ads before, during and after.</p>
+                <button type="button" className="hero-play" onClick={() => open(featured)}>
+                  <PlayIcon />
+                  Watch now
+                </button>
+              </div>
+            </section>
+          )}
+
+          <h2>All shows</h2>
           {error && <p role="alert">{error}</p>}
           {shows?.length === 0 && (
             <p className="quiet">No episodes yet. Run the demo data seed to create them.</p>
           )}
           <ul className="shows">
             {shows?.map((show) => (
-              <li key={show.id}>
-                <button type="button" onClick={() => setSelected(show)}>
-                  <img src={show.posterUrl} alt="" />
-                  <strong>{show.title}</strong>
-                  <span className="quiet">{show.genre}</span>
-                </button>
-              </li>
+              <Poster key={show.id} show={show} onOpen={() => open(show)} />
             ))}
           </ul>
         </main>
