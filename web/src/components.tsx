@@ -124,7 +124,7 @@ export interface Kpi {
 }
 
 /** Counts from the old value to the new one, so a change is easy to notice. */
-const Ticker = ({ value, format }: { value: number; format: (value: number) => string }) => {
+export const Ticker = ({ value, format }: { value: number; format: (value: number) => string }) => {
   const [shown, setShown] = useState(value);
   // The number on screen, so a new value mid-count carries on from it.
   const onScreen = useRef(value);

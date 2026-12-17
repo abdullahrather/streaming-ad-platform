@@ -2052,3 +2052,427 @@ details > summary {
 .details-form .actions {
   grid-column: 1 / -1;
 }
+
+/* Campaign form: a side sheet with steps, chips and a live forecast */
+dialog.sheet {
+  width: min(100%, 940px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border-width: 0 0 0 1px;
+  border-radius: 20px 0 0 20px;
+  animation: sheet-in 0.4s var(--ease-out);
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 40px 0;
+    opacity: 0;
+  }
+}
+
+dialog.sheet form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  height: 100%;
+}
+
+.sheet-header {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 1.75rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet-header h2 {
+  font-size: 1.25rem;
+}
+
+/* Steps: numbered buttons on a line that fills as you move on */
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps::before,
+.steps::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 12.5%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.steps::before {
+  right: 12.5%;
+}
+
+.steps::after {
+  width: calc(75% * var(--done));
+  background: var(--bar-fill);
+  transition: width 0.45s var(--ease-out);
+}
+
+.steps button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--track);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    border-color 0.3s,
+    background-color 0.3s,
+    color 0.3s,
+    scale 0.4s var(--ease-spring);
+}
+
+.steps button[aria-current='step'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steps button[aria-current='step'] .step-number {
+  border-color: var(--primary);
+  color: var(--accent-ink);
+  scale: 1.1;
+}
+
+.steps button[data-done] {
+  color: var(--ink-2);
+}
+
+.steps button[data-done] .step-number {
+  border-color: transparent;
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+
+.sheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: 1.5rem;
+  padding: 1.5rem 1.75rem;
+  overflow-y: auto;
+}
+
+.step {
+  display: grid;
+  gap: 1.35rem;
+  animation: step-in 0.35s var(--ease-out);
+}
+
+.step[hidden] {
+  display: none;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: 12px 0;
+  }
+}
+
+.sheet-body .forecast {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sheet-body .forecast dl {
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+.sheet-body .forecast dd {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.75rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sheet-footer .error {
+  flex-basis: 100%;
+  margin: 0 0 0.25rem;
+}
+
+.sheet-spacer {
+  flex: 1;
+}
+
+/* Chips: checkboxes drawn as pills */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chips legend,
+.choice legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    scale 0.3s var(--ease-spring);
+}
+
+.chip:hover {
+  border-color: var(--axis);
+  color: var(--ink);
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(input:checked),
+.chip[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--ink);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.chip:active {
+  scale: 0.96;
+}
+
+.chips-hint {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Segmented radios */
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice .segmented {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.choice .segmented label {
+  position: relative;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.choice .segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice .segmented label:has(input:checked) {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.choice .segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--series-1);
+}
+
+/* Hour strip: 24 cells to click or drag across */
+.hour-strip {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  padding-bottom: 1.3rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.hour {
+  position: relative;
+  height: 34px;
+  border-radius: 5px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.hour:hover {
+  box-shadow: inset 0 0 0 1px var(--axis);
+}
+
+.hour input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hour:has(input:checked) {
+  background: var(--primary-fill);
+  box-shadow: none;
+}
+
+.hour:has(input:focus-visible) {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.hour span {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  color: var(--muted);
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+/* Create: a fill runs along the button while it saves */
+.progress-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-button > span:last-child {
+  position: relative;
+}
+
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.25);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.progress-button[aria-busy='true'] {
+  opacity: 1;
+}
+
+.progress-button[aria-busy='true'] .progress-fill {
+  animation: fill-wait 4s var(--ease-out) forwards;
+}
+
+@keyframes fill-wait {
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@media (max-width: 760px) {
+  dialog.sheet {
+    border-radius: 0;
+    border-width: 0;
+  }
+
+  .sheet-header,
+  .sheet-body,
+  .sheet-footer {
+    padding-inline: 1rem;
+  }
+
+  .sheet-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-body .forecast {
+    position: static;
+  }
+
+  .steps button {
+    font-size: 0.75rem;
+  }
+
+  .hour span {
+    font-size: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet,
+  .step,
+  .progress-button[aria-busy='true'] .progress-fill {
+    animation: none;
+  }
+
+  .steps::after,
+  .step-number,
+  .chip {
+    transition: none;
+  }
+}

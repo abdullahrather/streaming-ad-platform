@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from 'react';
+import { flushSync } from 'react-dom';
 import {
   api,
   ApiError,
@@ -8,6 +16,7 @@ import {
   type Forecast,
   type Segment,
 } from './api';
+import { Progress, Ticker } from './components';
 import { COUNTRY_LABELS, DEVICE_LABELS, SLOT_LABELS, formatNumber } from './format';
 import { locale, t } from './i18n';
 
@@ -28,6 +37,10 @@ const WEEKDAYS: Array<[string, string]> = [
   ['0', t('Sun')],
 ];
 
+const STEPS = [t('Basics'), t('Targeting'), t('Schedule'), t('Budget')];
+
+type CSSVars = React.CSSProperties & Record<`--${string}`, number | string>;
+
 const WARNINGS: Record<string, string> = {
   NO_HISTORY: t('There is no traffic history for this targeting yet.'),
   BID_BELOW_FLOOR: t('This bid is under the auction minimum, so the campaign won’t deliver.'),
@@ -40,7 +53,7 @@ const WARNINGS: Record<string, string> = {
 const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 
 const ForecastPanel = ({ forecast }: { forecast: Forecast | null }) => (
-  <section className="forecast" aria-live="polite">
+  <aside className="forecast" aria-live="polite">
     <h3>{t('Forecast')}</h3>
     {forecast ? (
       <>
@@ -48,25 +61,40 @@ const ForecastPanel = ({ forecast }: { forecast: Forecast | null }) => (
           <div>
             <dt>{t('Impressions')}</dt>
             <dd>
-              {t('{value} to {value2}', {
-                value: compact.format(forecast.lowImpressions),
-                value2: compact.format(forecast.highImpressions),
-              })}
+              <Ticker value={forecast.lowImpressions} format={compact.format} />
+              {' – '}
+              <Ticker value={forecast.highImpressions} format={compact.format} />
             </dd>
           </div>
           <div>
             <dt>{t('Reach')}</dt>
-            <dd>{t('{value} viewers', { value: compact.format(forecast.expectedReach) })}</dd>
+            <dd>
+              <Ticker
+                value={forecast.expectedReach}
+                format={(value) => t('{value} viewers', { value: compact.format(value) })}
+              />
+            </dd>
           </div>
           <div>
             <dt>{t('Average views')}</dt>
-            <dd>{forecast.averageFrequency}</dd>
+            <dd>
+              <Ticker
+                value={forecast.averageFrequency}
+                format={(value) => (Math.round(value * 10) / 10).toLocaleString(locale)}
+              />
+            </dd>
           </div>
           <div>
             <dt>{t('Of your goal')}</dt>
-            <dd>{Math.round(forecast.goalDeliveryRate * 100)}%</dd>
+            <dd>
+              <Ticker
+                value={forecast.goalDeliveryRate}
+                format={(value) => `${Math.round(value * 100)}%`}
+              />
+            </dd>
           </div>
         </dl>
+        <Progress label={t('Of your goal')} rate={Math.min(forecast.goalDeliveryRate, 1)} />
         {forecast.warnings.map((warning) => (
           <p key={warning} className="hint">
             {WARNINGS[warning] ?? warning}
@@ -76,26 +104,33 @@ const ForecastPanel = ({ forecast }: { forecast: Forecast | null }) => (
     ) : (
       <p className="hint">{t('Calculating…')}</p>
     )}
-  </section>
+  </aside>
 );
 
 const toDateInput = (value: Date | string): string => new Date(value).toISOString().slice(0, 10);
 
-const CheckGroup = ({
+/** A country's flag, made from its two-letter code. */
+const flag = (code: string): string =>
+  String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+
+/** Checkboxes drawn as pills that light up when chosen. */
+const Chips = ({
   legend,
   options,
   selected,
   onChange,
+  hint,
 }: {
   legend: string;
-  options: Array<[string, string]>;
+  options: Array<[string, string, string?]>;
   selected: string[];
   onChange: (values: string[]) => void;
+  hint?: string;
 }) => (
-  <fieldset className="checks">
+  <fieldset className="chips">
     <legend>{legend}</legend>
-    {options.map(([value, label]) => (
-      <label key={value}>
+    {options.map(([value, label, icon]) => (
+      <label key={value} className="chip">
         <input
           type="checkbox"
           checked={selected.includes(value)}
@@ -107,11 +142,122 @@ const CheckGroup = ({
             )
           }
         />
+        {icon && <span aria-hidden="true">{icon}</span>}
         {label}
       </label>
     ))}
+    {hint && selected.length === 0 && <span className="chips-hint">{hint}</span>}
   </fieldset>
 );
+
+/** Radio buttons drawn as a segmented control. */
+const Choice = <T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: Array<[T, string]>;
+  value: T;
+  onChange: (value: T) => void;
+}) => (
+  <fieldset className="choice">
+    <legend>{legend}</legend>
+    <div className="segmented">
+      {options.map(([option, label]) => (
+        <label key={option}>
+          <input
+            type="radio"
+            name={legend}
+            checked={value === option}
+            onChange={() => onChange(option)}
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
+const sortHours = (hours: Iterable<number>): number[] => [...new Set(hours)].sort((a, b) => a - b);
+
+/**
+ * The 24 hours of a day as cells: click one, or press on one and drag across
+ * others to switch them all the same way. Each cell is a checkbox for keyboards.
+ */
+const HourStrip = ({
+  hours,
+  setHours,
+}: {
+  hours: number[];
+  setHours: Dispatch<SetStateAction<number[]>>;
+}) => {
+  const painting = useRef<boolean | null>(null);
+
+  useEffect(() => {
+    const stop = () => {
+      painting.current = null;
+    };
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => {
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+  }, []);
+
+  const set = (hour: number, on: boolean) =>
+    setHours((current) =>
+      on ? sortHours([...current, hour]) : current.filter((item) => item !== hour),
+    );
+
+  // Found from the pointer's position, so dragging works with touch as well as a mouse.
+  const hourAt = (x: number, y: number): number | null => {
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-hour]');
+    return cell ? Number(cell.dataset.hour) : null;
+  };
+
+  return (
+    <div
+      className="hour-strip"
+      onPointerDown={(event) => {
+        const hour = hourAt(event.clientX, event.clientY);
+        if (hour === null) return;
+        event.preventDefault();
+        painting.current = !hours.includes(hour);
+        set(hour, painting.current);
+      }}
+      onPointerMove={(event) => {
+        if (painting.current === null) return;
+        const hour = hourAt(event.clientX, event.clientY);
+        if (hour !== null) set(hour, painting.current);
+      }}
+    >
+      {Array.from({ length: 24 }, (_, hour) => {
+        const time = `${String(hour).padStart(2, '0')}:00`;
+        return (
+          <label
+            key={hour}
+            className="hour"
+            data-hour={hour}
+            title={time}
+            // A pointer press was handled above; only keyboards toggle through the click.
+            onClick={(event) => event.detail > 0 && event.preventDefault()}
+          >
+            <input
+              type="checkbox"
+              aria-label={time}
+              checked={hours.includes(hour)}
+              onChange={(event) => set(hour, event.target.checked)}
+            />
+            <span aria-hidden="true">{hour % 6 === 0 ? time : ''}</span>
+          </label>
+        );
+      })}
+    </div>
+  );
+};
 
 const CampaignForm = ({
   campaign,
@@ -152,16 +298,14 @@ const CampaignForm = ({
   const [dailyTarget, setDailyTarget] = useState(String(initial?.dailyImpressionTarget ?? ''));
   const [frequencyCap, setFrequencyCap] = useState(String(initial?.frequencyCapPerDay ?? ''));
   const [category, setCategory] = useState(initial?.competitiveCategory ?? '');
-  const [dayparts, setDayparts] = useState(
-    DAYPARTS.filter(([, , hours]) =>
-      hours.every((hour) => initial?.activeHours?.includes(hour)),
-    ).map(([id]) => id),
-  );
+  const [hours, setHours] = useState(sortHours(initial?.activeHours ?? []));
   const [weekdays, setWeekdays] = useState((initial?.activeDays ?? []).map(String));
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [allGenres, setAllGenres] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -197,7 +341,7 @@ const CampaignForm = ({
     dailyBudgetCents: dailyBudget ? Math.round(Number(dailyBudget) * 100) : null,
     dailyImpressionTarget: pacingMode === 'CUSTOM' && dailyTarget ? Number(dailyTarget) : null,
     frequencyCapPerDay: frequencyCap ? Number(frequencyCap) : null,
-    activeHours: DAYPARTS.filter(([id]) => dayparts.includes(id)).flatMap(([, , hours]) => hours),
+    activeHours: hours,
     activeDays: weekdays.map(Number),
     competitiveCategory: category,
   };
@@ -219,8 +363,28 @@ const CampaignForm = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forecastKey]);
 
+  /** Shows the first field that still needs fixing, switching to its step. */
+  const firstProblem = (within: ParentNode): boolean => {
+    const field = within.querySelector<HTMLInputElement>('input:invalid, select:invalid');
+    if (!field) return false;
+    const index = Number(field.closest<HTMLElement>('[data-step]')?.dataset.step ?? step);
+    flushSync(() => setStep(index));
+    field.reportValidity();
+    return true;
+  };
+
+  /** Moves to a step. Going forward first checks every step on the way. */
+  const goTo = (target: number) => {
+    for (let index = step; index < target; index += 1) {
+      const passed = form.current?.querySelector(`[data-step="${index}"]`);
+      if (passed && firstProblem(passed)) return;
+    }
+    setStep(target);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (form.current && firstProblem(form.current)) return;
     setSaving(true);
     setError('');
 
@@ -234,218 +398,306 @@ const CampaignForm = ({
     }
   };
 
+  const isLast = step === STEPS.length - 1;
+
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="form-title">
-      <form onSubmit={(event) => void submit(event)}>
-        <h2 id="form-title">{campaign ? t('Edit campaign') : t('New campaign')}</h2>
-        {draft && (
-          <div className="notice">
-            <p>
-              <strong>{t('Drafted by the AI assistant from your brief.')}</strong>{' '}
-              {t('Check every field before you create it.')}
-            </p>
-            {draft.assumptions.length > 0 && (
-              <ul className="small">
-                {draft.assumptions.map((assumption) => (
-                  <li key={assumption}>{assumption}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+    <dialog ref={dialog} className="sheet" onClose={onClose} aria-labelledby="form-title">
+      <form ref={form} noValidate onSubmit={(event) => void submit(event)}>
+        <header className="sheet-header">
+          <h2 id="form-title">{campaign ? t('Edit campaign') : t('New campaign')}</h2>
+          <ol className="steps" style={{ '--done': step / (STEPS.length - 1) } as CSSVars}>
+            {STEPS.map((name, index) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-current={index === step ? 'step' : undefined}
+                  data-done={index < step || undefined}
+                  onClick={() => goTo(index)}
+                >
+                  <span className="step-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </header>
 
-        <div className="fields">
-          <label className="wide">
-            {t('Campaign name')}
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              minLength={3}
-            />
-          </label>
-          <label className="wide">
-            {t('Advertiser')}
-            <input
-              value={advertiser}
-              onChange={(e) => setAdvertiser(e.target.value)}
-              required
-              minLength={2}
-            />
-          </label>
-          <label>
-            {t('Budget (€)')}
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            {deliveryType === 'AUCTION'
-              ? t('Highest bid (€ per 1,000 impressions)')
-              : t('CPM (€ per 1,000 impressions)')}
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={cpm}
-              onChange={(e) => setCpm(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            {t('Starts')}
-            <input
-              type="date"
-              value={startsAt}
-              onChange={(e) => setStartsAt(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            {t('Ends')}
-            <input
-              type="date"
-              value={endsAt}
-              onChange={(e) => setEndsAt(e.target.value)}
-              required
-            />
-          </label>
-        </div>
+        <div className="sheet-body">
+          <div className="sheet-steps">
+            <section data-step="0" hidden={step !== 0} className="step">
+              {draft && (
+                <div className="notice">
+                  <p>
+                    <strong>{t('Drafted by the AI assistant from your brief.')}</strong>{' '}
+                    {t('Check every field before you create it.')}
+                  </p>
+                  {draft.assumptions.length > 0 && (
+                    <ul className="small">
+                      {draft.assumptions.map((assumption) => (
+                        <li key={assumption}>{assumption}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <div className="fields">
+                <label className="wide">
+                  {t('Campaign name')}
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                    minLength={3}
+                  />
+                </label>
+                <label className="wide">
+                  {t('Advertiser')}
+                  <input
+                    value={advertiser}
+                    onChange={(e) => setAdvertiser(e.target.value)}
+                    required
+                    minLength={2}
+                  />
+                </label>
+                <label className="wide">
+                  {t('Competitive category (optional)')}
+                  <input
+                    value={category}
+                    placeholder={t('For example, Automotive')}
+                    onChange={(e) => setCategory(e.target.value)}
+                  />
+                </label>
+              </div>
+            </section>
 
-        <div className="fields">
-          <label>
-            {t("How it's bought")}
-            <select
-              value={deliveryType}
-              onChange={(e) => setDeliveryType(e.target.value as CampaignInput['deliveryType'])}
-            >
-              <option value="GUARANTEED">{t('Guaranteed delivery')}</option>
-              <option value="AUCTION">{t('Auction: bid for spare traffic')}</option>
-            </select>
-          </label>
-          <label>
-            {t('Pacing')}
-            <select
-              value={pacingMode}
-              onChange={(e) => setPacingMode(e.target.value as CampaignInput['pacingMode'])}
-            >
-              <option value="EVEN">{t('Even across the dates')}</option>
-              <option value="ASAP">{t('As fast as possible')}</option>
-              <option value="CUSTOM">{t('Daily target')}</option>
-            </select>
-          </label>
-          {pacingMode === 'CUSTOM' && (
-            <label>
-              {t('Impressions per day')}
-              <input
-                type="number"
-                min="1"
-                value={dailyTarget}
-                onChange={(e) => setDailyTarget(e.target.value)}
-                required
+            <section data-step="1" hidden={step !== 1} className="step">
+              <p className="hint">{t('Leave a targeting group empty to run everywhere.')}</p>
+              <Chips
+                legend={t('Ad slots')}
+                options={Object.entries(SLOT_LABELS)}
+                selected={slots}
+                onChange={setSlots}
               />
-            </label>
-          )}
-          <label>
-            {t('Daily budget (€, optional)')}
-            <input
-              type="number"
-              min="1"
-              value={dailyBudget}
-              onChange={(e) => setDailyBudget(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('Most views per viewer per day (optional)')}
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={frequencyCap}
-              onChange={(e) => setFrequencyCap(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('Competitive category (optional)')}
-            <input
-              value={category}
-              placeholder={t('For example, Automotive')}
-              onChange={(e) => setCategory(e.target.value)}
-            />
-          </label>
+              <Chips
+                legend={t('Countries')}
+                options={Object.entries(COUNTRY_LABELS).map(([code, name]) => [
+                  code,
+                  name,
+                  flag(code),
+                ])}
+                selected={countries}
+                onChange={setCountries}
+              />
+              <Chips
+                legend={t('Devices')}
+                options={Object.entries(DEVICE_LABELS)}
+                selected={devices}
+                onChange={setDevices}
+              />
+              {segments.length > 0 && (
+                <Chips
+                  legend={t('Audiences')}
+                  options={segments.map(({ id, name }) => [id, name])}
+                  selected={segmentIds}
+                  onChange={setSegmentIds}
+                />
+              )}
+              <Chips
+                legend={t('Show genres')}
+                options={allGenres.map((genre) => [genre, genre])}
+                selected={genres}
+                onChange={setGenres}
+              />
+            </section>
+
+            <section data-step="2" hidden={step !== 2} className="step">
+              <div className="fields">
+                <label>
+                  {t('Starts')}
+                  <input
+                    type="date"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  {t('Ends')}
+                  <input
+                    type="date"
+                    value={endsAt}
+                    onChange={(e) => setEndsAt(e.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+              <fieldset className="chips">
+                <legend>
+                  {t('Times of day')}{' '}
+                  <span className="muted">{hours.length === 0 ? t('All day') : ''}</span>
+                </legend>
+                {DAYPARTS.map(([id, label, block]) => {
+                  const all = block.every((hour) => hours.includes(hour));
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={all}
+                      onClick={() =>
+                        setHours((current) =>
+                          all
+                            ? current.filter((hour) => !block.includes(hour))
+                            : sortHours([...current, ...block]),
+                        )
+                      }
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </fieldset>
+              <HourStrip hours={hours} setHours={setHours} />
+              <Chips
+                legend={t('Days')}
+                options={WEEKDAYS}
+                selected={weekdays}
+                onChange={setWeekdays}
+                hint={t('Every day')}
+              />
+            </section>
+
+            <section data-step="3" hidden={step !== 3} className="step">
+              <Choice
+                legend={t("How it's bought")}
+                options={[
+                  ['GUARANTEED', t('Guaranteed delivery')],
+                  ['AUCTION', t('Auction: bid for spare traffic')],
+                ]}
+                value={deliveryType}
+                onChange={setDeliveryType}
+              />
+              <div className="fields">
+                <label>
+                  {t('Budget (€)')}
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  {deliveryType === 'AUCTION'
+                    ? t('Highest bid (€ per 1,000 impressions)')
+                    : t('CPM (€ per 1,000 impressions)')}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={cpm}
+                    onChange={(e) => setCpm(e.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+              <p className="hint">
+                {t('This budget buys about')} <strong>{formatNumber(impressionGoal)}</strong>{' '}
+                {t('impressions.')}
+              </p>
+              <Choice
+                legend={t('Pacing')}
+                options={[
+                  ['EVEN', t('Even across the dates')],
+                  ['ASAP', t('As fast as possible')],
+                  ['CUSTOM', t('Daily target')],
+                ]}
+                value={pacingMode}
+                onChange={setPacingMode}
+              />
+              <div className="fields">
+                {pacingMode === 'CUSTOM' && (
+                  <label>
+                    {t('Impressions per day')}
+                    <input
+                      type="number"
+                      min="1"
+                      value={dailyTarget}
+                      onChange={(e) => setDailyTarget(e.target.value)}
+                      required
+                    />
+                  </label>
+                )}
+                <label>
+                  {t('Daily budget (€, optional)')}
+                  <input
+                    type="number"
+                    min="1"
+                    value={dailyBudget}
+                    onChange={(e) => setDailyBudget(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t('Most views per viewer per day (optional)')}
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={frequencyCap}
+                    onChange={(e) => setFrequencyCap(e.target.value)}
+                  />
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <ForecastPanel forecast={forecast} />
         </div>
 
-        <p className="hint">
-          {t('This budget buys about')} <strong>{formatNumber(impressionGoal)}</strong>{' '}
-          {t('impressions. Leave a targeting group empty to run everywhere.')}
-        </p>
-
-        <CheckGroup
-          legend={t('Ad slots')}
-          options={Object.entries(SLOT_LABELS)}
-          selected={slots}
-          onChange={setSlots}
-        />
-        <CheckGroup
-          legend={t('Countries')}
-          options={Object.entries(COUNTRY_LABELS)}
-          selected={countries}
-          onChange={setCountries}
-        />
-        <CheckGroup
-          legend={t('Devices')}
-          options={Object.entries(DEVICE_LABELS)}
-          selected={devices}
-          onChange={setDevices}
-        />
-        <CheckGroup
-          legend={t('Times of day')}
-          options={DAYPARTS.map(([id, label]) => [id, label])}
-          selected={dayparts}
-          onChange={setDayparts}
-        />
-        <CheckGroup
-          legend={t('Days')}
-          options={WEEKDAYS}
-          selected={weekdays}
-          onChange={setWeekdays}
-        />
-        {segments.length > 0 && (
-          <CheckGroup
-            legend={t('Audiences')}
-            options={segments.map(({ id, name }) => [id, name])}
-            selected={segmentIds}
-            onChange={setSegmentIds}
-          />
-        )}
-        <CheckGroup
-          legend={t('Show genres')}
-          options={allGenres.map((genre) => [genre, genre])}
-          selected={genres}
-          onChange={setGenres}
-        />
-
-        <ForecastPanel forecast={forecast} />
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="actions">
+        <footer className="sheet-footer">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
           <button type="button" className="button" onClick={onClose}>
             {t('Cancel')}
           </button>
-          <button type="submit" className="button primary" disabled={saving}>
-            {saving ? t('Saving…') : campaign ? t('Save changes') : t('Create campaign')}
-          </button>
-        </div>
+          <span className="sheet-spacer" />
+          {step > 0 && (
+            <button type="button" className="button" onClick={() => setStep(step - 1)}>
+              {t('Back')}
+            </button>
+          )}
+          {isLast ? (
+            <button
+              type="submit"
+              className="button primary progress-button"
+              aria-busy={saving}
+              disabled={saving}
+            >
+              <span className="progress-fill" aria-hidden="true" />
+              <span>
+                {saving ? t('Saving…') : campaign ? t('Save changes') : t('Create campaign')}
+              </span>
+            </button>
+          ) : (
+            <>
+              {campaign && (
+                <button type="submit" className="button" disabled={saving}>
+                  {t('Save changes')}
+                </button>
+              )}
+              <button type="button" className="button primary" onClick={() => goTo(step + 1)}>
+                {t('Next')}
+              </button>
+            </>
+          )}
+        </footer>
       </form>
     </dialog>
   );
