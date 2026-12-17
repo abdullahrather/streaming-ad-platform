@@ -356,7 +356,7 @@ export const de: Record<string, string> = {
   "Local models run through Ollama, a free app. It has to be installed by hand, since a web page shouldn't install software.":
     'Lokale Modelle laufen über Ollama, eine kostenlose App. Sie muss von Hand installiert werden, da eine Webseite keine Software installieren sollte.',
   'Locked after too many wrong codes': 'Nach zu vielen falschen Codes gesperrt',
-  'Looked at: {join}': 'Angesehen: {join}',
+  'Looked at': 'Angesehen',
   'Looking at your data…': 'Ihre Daten werden angesehen …',
   'Looking for Ollama…': 'Ollama wird gesucht …',
   'Losing, with 95% confidence': 'Verliert, mit 95 % Sicherheit',

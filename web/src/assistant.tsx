@@ -56,6 +56,21 @@ const TOOL_NAMES: Record<string, string> = {
   list_alerts: t('alerts'),
 };
 
+/** Words fade in one after another, so a new answer reads as if it is being written. */
+const Reveal = ({ text }: { text: string }) => (
+  <p className="turn-text reveal">
+    {text.split(/(\s+)/).map((part, index) =>
+      /^\s+$/.test(part) ? (
+        part
+      ) : (
+        <span key={index} style={{ animationDelay: `${Math.min(index * 9, 1400)}ms` }}>
+          {part}
+        </span>
+      ),
+    )}
+  </p>
+);
+
 interface Turn {
   role: 'user' | 'assistant';
   content: string;
@@ -110,7 +125,7 @@ const Conversation = ({
         <div className="examples">
           <p className="muted small">{t('Try asking:')}</p>
           {examples.map((example) => (
-            <button key={example} type="button" className="button" onClick={() => ask(example)}>
+            <button key={example} type="button" className="chip" onClick={() => ask(example)}>
               {example}
             </button>
           ))}
@@ -122,18 +137,29 @@ const Conversation = ({
             <span className="sr-only">
               {turn.role === 'user' ? t('You asked:') : t('Assistant:')}
             </span>
-            <p className="turn-text">{turn.content}</p>
             {turn.toolsUsed && turn.toolsUsed.length > 0 && (
-              <p className="muted small">
-                {t('Looked at: {join}', {
-                  join: turn.toolsUsed.map((tool) => TOOL_NAMES[tool] ?? tool).join(', '),
-                })}
-              </p>
+              <ul className="tool-steps" aria-label={t('Looked at')}>
+                {turn.toolsUsed.map((tool, step) => (
+                  <li key={tool} style={{ animationDelay: `${step * 120}ms` }}>
+                    {TOOL_NAMES[tool] ?? tool}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {turn.role === 'assistant' ? (
+              <Reveal text={turn.content} />
+            ) : (
+              <p className="turn-text">{turn.content}</p>
             )}
           </li>
         ))}
         {busy && (
           <li className="turn turn-assistant muted" aria-label={t('The assistant is working')}>
+            <span className="typing" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
             {t('Looking at your data…')}
           </li>
         )}
@@ -300,6 +326,13 @@ const STATUS_LABELS: Record<Recommendation['status'], string> = {
   STALE: t('Out of date'),
 };
 
+const STATUS_TONES: Record<Recommendation['status'], string> = {
+  PENDING: 'warning',
+  APPLIED: 'good',
+  REJECTED: 'neutral',
+  STALE: 'neutral',
+};
+
 const Recommendations = ({
   campaignId,
   manages,
@@ -368,21 +401,26 @@ const Recommendations = ({
         <ul className="recommendations">
           {items.map((item) => (
             <li key={item.id}>
-              <p>
-                <strong>{item.title}</strong>{' '}
-                <span className="muted small">
-                  · {STATUS_LABELS[item.status]} · {formatDateTime(item.createdAt)}
+              <div className="recommendation-head">
+                <strong>{item.title}</strong>
+                <span className={`badge badge-${STATUS_TONES[item.status]}`}>
+                  {STATUS_LABELS[item.status]}
                 </span>
-              </p>
+                <span className="muted small">{formatDateTime(item.createdAt)}</span>
+              </div>
               <p>{item.reason}</p>
-              <ul className="changes" aria-label={t('Changes')}>
+              <dl className="changes" aria-label={t('Changes')}>
                 {Object.keys(item.change).map((field) => (
-                  <li key={field}>
-                    {FIELD_NAMES[field] ?? field}: {showValue(field, item.before[field])} →{' '}
-                    <strong>{showValue(field, item.change[field])}</strong>
-                  </li>
+                  <div key={field}>
+                    <dt>{FIELD_NAMES[field] ?? field}</dt>
+                    <dd>
+                      <del>{showValue(field, item.before[field])}</del>
+                      <span aria-hidden="true">→</span>
+                      <ins>{showValue(field, item.change[field])}</ins>
+                    </dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
               {manages && item.status === 'PENDING' && (
                 <div className="actions">
                   <button
