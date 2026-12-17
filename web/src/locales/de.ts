@@ -785,6 +785,7 @@ export const de: Record<string, string> = {
   '{number} of {number2}': '{number} von {number2}',
   '{number} of {number2} forecast': '{number} von {number2} prognostiziert',
   '{number}, no limit': '{number}, ohne Limit',
+  '{percent} of the flight has passed': '{percent} der Laufzeit sind vorbei',
   '{round}s': '{round} s',
   '{round}s · {width}×{height} · uploaded {dateTime}':
     '{round} s · {width}×{height} · hochgeladen {dateTime}',
