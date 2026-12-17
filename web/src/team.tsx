@@ -10,7 +10,7 @@ import {
   type User,
 } from './api';
 import { ROLE_DESCRIPTIONS, ROLE_NAMES, formatDate } from './format';
-import { AuditTable, ErrorNote, Pager, firstError } from './ui';
+import { AuditTable, ErrorNote, HoldButton, Pager, firstError } from './ui';
 import { t } from './i18n';
 
 const ROLES: OrganisationRole[] = ['OWNER', 'MANAGER', 'ANALYST'];
@@ -134,30 +134,21 @@ export const TeamPage = ({ user, onChanged }: { user: User; onChanged: () => voi
                   <td className="nowrap">{formatDate(member.joinedAt)}</td>
                   <td className="actions-cell">
                     {member.userId === user.id ? (
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={() => {
-                          if (window.confirm(t('Leave this organisation?'))) {
-                            act(api.removeMember(member.userId).then(onChanged));
-                          }
-                        }}
+                      <HoldButton
+                        confirmText={t('Leave this organisation?')}
+                        onConfirm={() => act(api.removeMember(member.userId).then(onChanged))}
                       >
                         {t('Leave')}
-                      </button>
+                      </HoldButton>
                     ) : (
                       isOwner && (
-                        <button
-                          type="button"
-                          className="button danger"
-                          onClick={() => {
-                            if (window.confirm(t('Remove {email}?', { email: member.email }))) {
-                              act(api.removeMember(member.userId));
-                            }
-                          }}
+                        <HoldButton
+                          className="danger"
+                          confirmText={t('Remove {email}?', { email: member.email })}
+                          onConfirm={() => act(api.removeMember(member.userId))}
                         >
                           {t('Remove')}
-                        </button>
+                        </HoldButton>
                       )
                     )}
                   </td>

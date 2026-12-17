@@ -374,9 +374,10 @@ const AlertsCard = ({ user, onChanged }: { user: User; onChanged: () => void }) 
           },
         )}
       </p>
-      <label className="check">
+      <label className="check switch">
         <input
           type="checkbox"
+          role="switch"
           checked={enabled}
           onChange={(event) => {
             const wanted = event.target.checked;

@@ -32,7 +32,7 @@ import {
   formatDecimal,
 } from './format';
 import { previousLabel, rangeFor, useLiveData } from './hooks';
-import { ErrorNote, firstError } from './ui';
+import { ErrorNote, HoldButton, firstError } from './ui';
 import { t } from './i18n';
 
 const CampaignTable = ({ campaigns, isAdmin }: { campaigns: Campaign[]; isAdmin: boolean }) => (
@@ -325,11 +325,6 @@ export const CampaignPage = ({
   };
 
   const remove = () => {
-    if (
-      !campaign ||
-      !window.confirm(t('Delete “{title}” and all its data?', { title: campaign.title }))
-    )
-      return;
     setActionError('');
     api.remove(id).then(onBack).catch(failed);
   };
@@ -355,21 +350,31 @@ export const CampaignPage = ({
               <RangePicker value={rangeId} onChange={setRangeId} />
               {canEdit(user) && (
                 <>
-                  {campaign.status !== 'COMPLETED' && (
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={() => setStatus(campaign.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')}
+                  {campaign.status === 'ACTIVE' && (
+                    <HoldButton
+                      confirmText={t('Pause “{title}”?', { title: campaign.title })}
+                      onConfirm={() => setStatus('PAUSED')}
                     >
-                      {campaign.status === 'ACTIVE' ? t('Pause') : t('Resume')}
+                      {t('Pause')}
+                    </HoldButton>
+                  )}
+                  {campaign.status === 'PAUSED' && (
+                    <button type="button" className="button" onClick={() => setStatus('ACTIVE')}>
+                      {t('Resume')}
                     </button>
                   )}
                   <button type="button" className="button" onClick={() => setEditing(true)}>
                     {t('Edit')}
                   </button>
-                  <button type="button" className="button danger" onClick={remove}>
+                  <HoldButton
+                    className="danger"
+                    confirmText={t('Delete “{title}” and all its data?', {
+                      title: campaign.title,
+                    })}
+                    onConfirm={remove}
+                  >
                     {t('Delete')}
-                  </button>
+                  </HoldButton>
                 </>
               )}
             </div>

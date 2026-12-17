@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ApiError, AuditEntry, Page } from './api';
 import { ROLE_NAMES, formatDateTime } from './format';
 import { LANGUAGES, language, setLanguage, t, type Language } from './i18n';
@@ -134,3 +135,83 @@ export const LanguagePicker = () => (
     </select>
   </label>
 );
+
+const HOLD_MS = 800;
+
+/**
+ * A button for changes that are hard to undo: it acts only after being held for
+ * a moment, by mouse, touch, Enter or Space, while a fill shows the progress.
+ * Letting go early cancels. A screen reader's click, which can't be held, asks
+ * with a confirmation dialog instead.
+ */
+export const HoldButton = ({
+  onConfirm,
+  confirmText,
+  className = '',
+  children,
+}: {
+  onConfirm: () => void;
+  /** The question for the confirmation dialog, such as "Delete this report?". */
+  confirmText: string;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const [holding, setHolding] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const action = useRef(onConfirm);
+  action.current = onConfirm;
+
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    setHolding(false);
+  };
+
+  const start = () => {
+    if (timer.current !== undefined) return;
+    setHolding(true);
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      setHolding(false);
+      action.current();
+    }, HOLD_MS);
+  };
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const isHoldKey = (key: string) => key === ' ' || key === 'Enter';
+
+  return (
+    <button
+      type="button"
+      className={`button hold-button ${className}`}
+      data-holding={holding || undefined}
+      onPointerDown={(event) => event.button === 0 && start()}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (!isHoldKey(event.key)) return;
+        event.preventDefault();
+        if (!event.repeat) start();
+      }}
+      onKeyUp={(event) => {
+        if (!isHoldKey(event.key)) return;
+        event.preventDefault();
+        stop();
+      }}
+      onBlur={stop}
+      onClick={(event) => {
+        // Pointer and key presses are handled above; a click with neither comes from assistive tech.
+        if (event.detail === 0 && window.confirm(confirmText)) action.current();
+      }}
+    >
+      <span className="hold-fill" aria-hidden="true" />
+      <span className="hold-label">
+        {children}
+        <span className="sr-only"> {t('(hold to confirm)')}</span>
+      </span>
+    </button>
+  );
+};
