@@ -44,6 +44,7 @@ test('switches to German and back, keeping the sign-in', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
+  await page.getByRole('button', { name: 'Kontomenü' }).click();
   await page.getByLabel('Sprache').selectOption('en');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
 });

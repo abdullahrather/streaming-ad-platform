@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AccountPage } from './account';
 import { AdminPage, MailboxPage } from './admin';
 import { AlertsPage } from './alerts';
@@ -18,9 +19,9 @@ import {
 } from './auth-pages';
 import { ROLE_NAMES } from './format';
 import { useTheme } from './hooks';
-import { BrandMark, LanguagePicker } from './ui';
 import { CampaignPage, Overview } from './pages';
 import { ReportsPage } from './reports';
+import { Shell } from './shell';
 import { ActivityPage, TeamPage } from './team';
 import { t } from './i18n';
 
@@ -69,7 +70,12 @@ const App = () => {
   const { theme, toggle } = useTheme();
 
   useEffect(() => {
-    const onChange = () => setRoute(readRoute());
+    // Pages cross-fade where the browser can, unless reduced motion is on.
+    const onChange = () => {
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!document.startViewTransition || still) return setRoute(readRoute());
+      document.startViewTransition(() => flushSync(() => setRoute(readRoute())));
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -179,91 +185,48 @@ const App = () => {
     );
   })();
 
-  const links = [
-    { path: '/', label: t('Overview'), show: true },
-    { path: '/compare', label: t('Compare'), show: true },
-    { path: '/reports', label: t('Reports'), show: true },
-    { path: '/alerts', label: t('Alerts'), show: true },
-    { path: '/assistant', label: t('Assistant'), show: true },
-    { path: '/audiences', label: t('Audiences'), show: hasOrganisation && !isGuest },
-    { path: '/team', label: t('Team'), show: hasOrganisation && !isGuest },
-    { path: '/billing', label: t('Billing'), show: seesBilling },
-    { path: '/activity', label: t('Activity'), show: seesActivity },
-    { path: '/account', label: t('Account'), show: !isGuest },
-    { path: '/admin', label: t('Admin'), show: user.role === 'ADMIN' },
-    { path: '/review', label: t('Ad review'), show: user.role === 'ADMIN' },
-  ].filter((link) => link.show);
+  const links = (
+    [
+      { path: '/', label: t('Overview'), group: 'main', show: true },
+      { path: '/compare', label: t('Compare'), group: 'main', show: true },
+      { path: '/reports', label: t('Reports'), group: 'main', show: true },
+      { path: '/alerts', label: t('Alerts'), group: 'main', show: true },
+      { path: '/assistant', label: t('Assistant'), group: 'main', show: true },
+      {
+        path: '/audiences',
+        label: t('Audiences'),
+        group: 'manage',
+        show: hasOrganisation && !isGuest,
+      },
+      { path: '/team', label: t('Team'), group: 'manage', show: hasOrganisation && !isGuest },
+      { path: '/billing', label: t('Billing'), group: 'manage', show: seesBilling },
+      { path: '/activity', label: t('Activity'), group: 'manage', show: seesActivity },
+      { path: '/account', label: t('Account'), group: 'manage', show: !isGuest },
+      { path: '/admin', label: t('Admin'), group: 'platform', show: user.role === 'ADMIN' },
+      { path: '/review', label: t('Ad review'), group: 'platform', show: user.role === 'ADMIN' },
+    ] as const
+  )
+    .filter((link) => link.show)
+    .map(({ path, label, group }) => ({ path, label, group, icon: ICONS[path] ?? '' }));
 
-  const isCurrent = (path: string): boolean =>
-    path === '/'
-      ? route.path === '/' || Boolean(campaignId)
-      : route.path === path || (path === '/reports' && Boolean(reportId));
+  const current = campaignId ? '/' : reportId ? '/reports' : route.path;
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <a href="#/" className="brand">
-          <BrandMark />
-          <span className="brand-name">
-            <strong>{t('Streaming Ad Platform')}</strong>
-            <span>{user.organisations.find((o) => o.id === user.organisationId)?.name}</span>
-          </span>
-        </a>
-        <nav className="nav" aria-label={t('Main')}>
-          {links.map((link) => (
-            <a
-              key={link.path}
-              href={`#${link.path}`}
-              className="nav-link"
-              aria-current={isCurrent(link.path) ? 'page' : undefined}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={ICONS[link.path]} />
-              </svg>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          {user.organisations.length > 1 && (
-            <select
-              aria-label={t('Organisation')}
-              value={user.organisationId ?? ''}
-              onChange={(event) => {
-                void api.switchOrganisation(event.target.value).then(() => {
-                  go('/');
-                  reloadUser();
-                });
-              }}
-            >
-              {user.organisations.map((organisation) => (
-                <option key={organisation.id} value={organisation.id}>
-                  {organisation.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <div className="who">
-            <strong>{roleLabel(user)}</strong>
-            <span>{user.email}</span>
-          </div>
-          <div className="sidebar-buttons">
-            <a className="button" href="/watch">
-              {t('Demo site')}
-            </a>
-            <a className="button" href="/docs">
-              {t('API docs')}
-            </a>
-            <button type="button" className="button" onClick={toggle}>
-              {theme === 'dark' ? t('Light theme') : t('Dark theme')}
-            </button>
-            <button type="button" className="button" onClick={signOut}>
-              {t('Sign out')}
-            </button>
-          </div>
-          <LanguagePicker />
-        </div>
-      </aside>
+    <Shell
+      user={user}
+      role={roleLabel(user)}
+      links={links}
+      current={current}
+      theme={theme}
+      onTheme={toggle}
+      onSignOut={signOut}
+      onOrganisation={(id) => {
+        void api.switchOrganisation(id).then(() => {
+          go('/');
+          reloadUser();
+        });
+      }}
+    >
       <main className="page">
         {isGuest && (
           <p className="notice">
@@ -272,7 +235,7 @@ const App = () => {
         )}
         {page}
       </main>
-    </div>
+    </Shell>
   );
 };
 
