@@ -224,12 +224,32 @@ const Facts = ({ campaign }: { campaign: Campaign }) => {
   );
 };
 
-const Delivery = ({ campaign }: { campaign: Campaign }) => (
-  <section className="card">
-    <h2>{t('Delivery')}</h2>
-    <div className="goal">
-      <div className="bar-label">
-        <span>{t('Impressions')}</span>
+const PACING_TONE: Record<Campaign['pacing'], string> = {
+  AHEAD: 'good',
+  ON_TRACK: 'good',
+  BEHIND: 'serious',
+  NOT_STARTED: 'neutral',
+  FINISHED: 'neutral',
+};
+
+/** How much of the flight has passed, from 0 to 1. */
+const flightPassed = (campaign: Campaign): number => {
+  const start = new Date(campaign.startsAt).getTime();
+  const end = new Date(campaign.endsAt).getTime();
+  return Math.min(Math.max((Date.now() - start) / Math.max(end - start, 1), 0), 1);
+};
+
+/**
+ * Delivered impressions against the goal, coloured by pacing, with a mark for
+ * how much of the flight has passed: a fill well short of the mark is behind.
+ */
+const PacingBar = ({ campaign }: { campaign: Campaign }) => {
+  const delivered = Math.min(campaign.deliveryRate, 1);
+  const passed = flightPassed(campaign);
+  return (
+    <div className="pacing">
+      <div className="pacing-head">
+        <span className="pacing-value">{formatPercent(campaign.deliveryRate, 0)}</span>
         <span className="bar-value">
           {t('{number} of {number2}', {
             number: formatNumber(campaign.lifetimeImpressions),
@@ -237,8 +257,28 @@ const Delivery = ({ campaign }: { campaign: Campaign }) => (
           })}
         </span>
       </div>
-      <Progress label={t('Impression goal')} rate={campaign.deliveryRate} />
+      <div
+        className={`pacing-track pacing-${PACING_TONE[campaign.pacing]}`}
+        role="progressbar"
+        aria-label={t('Impression goal')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(delivered * 100)}
+      >
+        <div className="pacing-fill" style={{ width: `${delivered * 100}%` }} />
+        <span className="pacing-mark" style={{ left: `${passed * 100}%` }} aria-hidden="true" />
+      </div>
+      <p className="muted small">
+        {t('{percent} of the flight has passed', { percent: formatPercent(passed, 0) })}
+      </p>
     </div>
+  );
+};
+
+const Delivery = ({ campaign }: { campaign: Campaign }) => (
+  <section className="card">
+    <h2>{t('Delivery')}</h2>
+    <PacingBar campaign={campaign} />
     <div className="goal">
       <div className="bar-label">
         <span>{t('Budget')}</span>

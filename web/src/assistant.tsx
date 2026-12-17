@@ -247,8 +247,13 @@ export const DeliveryCheck = ({ campaignId }: { campaignId: string }) => {
                 const severity = SEVERITY[factor.severity] ?? SEVERITY['info']!;
                 return (
                   <li key={factor.code}>
-                    <span className={`badge badge-${severity.tone}`}>{severity.label}</span>{' '}
-                    <strong>{factor.title}.</strong> {factor.detail}
+                    <details>
+                      <summary>
+                        <span className={`badge badge-${severity.tone}`}>{severity.label}</span>
+                        <strong>{factor.title}</strong>
+                      </summary>
+                      <p>{factor.detail}</p>
+                    </details>
                   </li>
                 );
               })}

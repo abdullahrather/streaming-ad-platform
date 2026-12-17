@@ -2476,3 +2476,141 @@ dialog.sheet form {
     transition: none;
   }
 }
+
+/* Campaign delivery: a pacing bar with a mark for how much of the flight has passed */
+.pacing {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+
+.pacing-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pacing-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pacing-track {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--track);
+}
+
+.pacing-fill {
+  height: 100%;
+  min-width: 6px;
+  border-radius: 99px;
+  background: var(--bar-fill);
+  transition: width 0.8s var(--ease-out);
+}
+
+@starting-style {
+  .pacing-fill {
+    width: 0 !important;
+  }
+}
+
+.pacing-good .pacing-fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--good) 70%, transparent), var(--good));
+}
+
+.pacing-serious .pacing-fill {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--serious) 70%, transparent),
+    var(--serious)
+  );
+}
+
+.pacing-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Delivery check: one line per factor, the detail opens underneath */
+.factors > li {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.factors > li:hover {
+  border-color: var(--axis);
+}
+
+.factors details {
+  interpolate-size: allow-keywords;
+}
+
+.factors summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.factors summary::-webkit-details-marker {
+  display: none;
+}
+
+.factors summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 0.25s var(--ease-out);
+}
+
+.factors details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.factors details::details-content {
+  height: 0;
+  overflow: hidden;
+  transition:
+    height 0.3s var(--ease-out),
+    content-visibility 0.3s allow-discrete;
+}
+
+.factors details[open]::details-content {
+  height: auto;
+}
+
+.factors details p {
+  margin: 0;
+  padding: 0 0.85rem 0.8rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pacing-fill,
+  .factors summary::after,
+  .factors details::details-content {
+    transition: none;
+  }
+}
