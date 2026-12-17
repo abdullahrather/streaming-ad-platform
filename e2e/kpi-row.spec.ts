@@ -2,13 +2,15 @@
  * e2e/kpi-row.spec.ts
  *
  * A campaign's seven KPI tiles on a smaller laptop: when they can't share one
- * row they split evenly instead of leaving one tile alone, and no number
- * spills out of its tile.
+ * row they split four and three instead of leaving one tile alone, and no
+ * number spills out of its tile.
  */
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers';
 
-test('seven KPI tiles split evenly and keep their numbers inside at 1200 px', async ({ page }) => {
+test('seven KPI tiles split four and three and keep their numbers inside at 1200 px', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1200, height: 750 });
   await signIn(page, 'advertiser@example.com', 'advert1234');
   await page.getByRole('link', { name: 'Electric City Car' }).first().click();
@@ -23,7 +25,7 @@ test('seven KPI tiles split evenly and keep their numbers inside at 1200 px', as
     }
     return [...counts.values()];
   });
-  expect(Math.min(...rows), `tiles per row: ${rows.join(' + ')}`).toBeGreaterThan(1);
+  expect(rows, `tiles per row: ${rows.join(' + ')}`).toEqual([4, 3]);
 
   const spilled = await tiles.evaluateAll((items) =>
     items
