@@ -1,0 +1,53 @@
+---
+import { headlines } from "../figures";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<ul class="headlines not-content">
+  {
+    headlines.map(({ figure, what, page }) => (
+      <li>
+        <a href={`${base}/${page}/`}>
+          <strong>{figure}</strong>
+          <span>{what}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .headlines {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    height: 100%;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    background: var(--surface);
+    color: var(--sl-color-text);
+    text-decoration: none;
+    transition: background-color 150ms;
+  }
+  a:hover {
+    background: var(--hover);
+  }
+  strong {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--sl-color-white);
+  }
+  span {
+    line-height: 1.5;
+  }
+</style>
