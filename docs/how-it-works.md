@@ -18,7 +18,7 @@ This app is the part in the middle:
  Advertiser ◀─── live charts ────── Analytics
 ```
 
-The app includes demo traffic that plays the part of the viewers, so the numbers move while you watch. Run with `SIMULATE=0` to turn it off.
+The app includes demo traffic that plays the part of the viewers, so the numbers move while you watch. Start it with `SIMULATE=0 npm run dev` to turn it off; the dashboard then shows only what you played yourself.
 
 ## From upload to playback
 
@@ -27,8 +27,6 @@ The app includes demo traffic that plays the part of the viewers, so the numbers
 3. **Review.** A platform admin watches it on the **Ad review** page and approves or rejects it. The uploader is told by email. Until then the video stays private.
 4. **Play.** Open the demo site and press play. Ads run before, during and after the episode, and a side panel shows each event the player reports.
 5. **Measure.** Impressions, the 25%, 50% and 75% marks, completions and clicks reach the campaign's page, including a chart of how far viewers watch.
-
-Run with `SIMULATE=0` to turn off demo traffic, and the dashboard shows only what you played yourself.
 
 ![An ad playing in the demo player, with its live event log](images/player.png)
 

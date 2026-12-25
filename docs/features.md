@@ -110,4 +110,4 @@ The dashboard is in **English and German**. It follows the browser's language un
 
 ## Privacy
 
-Viewers' interest profiles exist only with their consent, and withdrawing it deletes the profile. Viewers can download or delete everything held about them, and so can dashboard users from the **Account** page, where they can also delete their account. Old sign-ins, links, invitations and IP addresses are deleted on a schedule. See [privacy and GDPR](privacy.md). Viewing profiles exist only for viewers who consented. They expire after 90 days, and a viewer can delete theirs at any time.
+Viewers' interest profiles exist only with their consent, expire 90 days after the last view, and withdrawing consent deletes them. Viewers can download or delete everything held about them, and so can dashboard users from the **Account** page, where they can also delete their account. Old sign-ins, links, invitations and IP addresses are deleted on a schedule. See [privacy and GDPR](privacy.md).
