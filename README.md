@@ -21,7 +21,9 @@ Built with Node.js, TypeScript, Express, Prisma, PostgreSQL, Redis and FFmpeg, w
 
 **[Documentation](https://adplatform.abdullahrather.com)** · [What it does](docs/features.md) · [How an ad gets to a viewer](docs/how-it-works.md) · [Load test](docs/load-test.md) · [Run it](#run-it)
 
-![A walkthrough of the dashboard](docs/images/demo.gif)
+[![A walkthrough of the dashboard](docs/images/demo.gif)](https://adplatform.abdullahrather.com/#video)
+
+**[Watch the video](https://adplatform.abdullahrather.com/#video)** (a minute and a half): an ad reaching a viewer, and what the advertiser sees of it.
 
 | | |
 |---|---|
