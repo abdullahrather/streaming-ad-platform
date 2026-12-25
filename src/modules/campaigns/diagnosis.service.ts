@@ -397,7 +397,7 @@ export class DiagnosisService {
 
     const where =
       base.position < 0.9
-        ? `Behind schedule: ${formatNumber(delivered)} of the ${formatNumber(expectedByNow)} impressions expected by now (${percent(base.position)}).`
+        ? `Behind schedule: ${formatNumber(delivered)} of the ${formatNumber(expectedByNow)} impressions expected by now, so ${percent(1 - base.position)} behind.`
         : `On or ahead of schedule: ${formatNumber(delivered)} of the ${formatNumber(expectedByNow)} impressions expected by now.`;
     const outlook = willReachGoal
       ? `At its recent pace it should reach its ${formatNumber(campaign.impressionGoal)} goal by ${day(campaign.endsAt)}.`

@@ -522,6 +522,7 @@ describe('Alerts', () => {
     const open = await testPrisma.alert.findMany({ where: { resolvedAt: null } });
     expect(open).toHaveLength(1);
     expect(open[0]?.type).toBe('UNDER_DELIVERY');
+    expect(open[0]?.message).toMatch(/impressions expected by now, so \d+% behind\.$/);
     expect(open[0]?.message).toContain('2,000 of the 5,000 impressions expected');
 
     expect(await alertsService.check()).toBe(0);

@@ -23,6 +23,7 @@ import type { AiTool } from './providers/types';
 
 const DAY_MS = 86_400_000;
 const round = (value: number, digits = 4): number => Number(value.toFixed(digits));
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
 const date = (value: Date): string => value.toISOString().slice(0, 10);
 
 const campaignIdSchema = z.object({ campaign_id: z.string().min(1).max(64) });
@@ -65,7 +66,7 @@ export const buildTools = (actor: Actor, now = new Date()): AiTool[] => {
             flight: `${date(row.startsAt)} to ${date(row.endsAt)}`,
             impression_goal: row.impressionGoal,
             delivered: row.lifetimeImpressions,
-            delivered_share: round(row.deliveryRate),
+            delivered_share_of_goal: percent(row.deliveryRate),
             last_7_days: {
               impressions: row.impressions,
               ctr: round(row.ctr),
@@ -83,10 +84,22 @@ export const buildTools = (actor: Actor, now = new Date()): AiTool[] => {
       inputSchema: object({ campaign_id: { type: 'string' } }),
       run: async (input): Promise<unknown> => {
         const { campaign_id } = campaignIdSchema.parse(input);
-        const { summary, ...diagnosis } = await diagnosisService.diagnose(campaign_id, actor, now);
+        const { summary, position, expectedByNow, ...diagnosis } = await diagnosisService.diagnose(
+          campaign_id,
+          actor,
+          now,
+        );
         // The conclusion first, so smaller models lead with it instead of a raw number.
         const main = diagnosis.factors.find(({ severity }) => severity !== 'info');
-        return { summary, main_reason: main ? main.detail : null, ...diagnosis };
+        return {
+          summary,
+          main_reason: main ? main.detail : null,
+          ...diagnosis,
+          // Named shares: from a bare 0.72 a model has said "72% behind" and "72% of its goal".
+          delivered_share_of_goal: percent(diagnosis.delivered / diagnosis.goal),
+          impressions_expected_by_now: expectedByNow,
+          behind_schedule_by: percent(Math.max(0, 1 - position)),
+        };
       },
     },
     {

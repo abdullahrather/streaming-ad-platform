@@ -165,7 +165,7 @@ describe('Delivery diagnosis', () => {
     );
     expect(limits[0]?.code).toBe('FREQUENCY_CAP');
     expect(res.body.data.summary).toMatch(
-      /^Behind schedule: 20,000 of the 100,000 impressions expected by now/,
+      /^Behind schedule: 20,000 of the 100,000 impressions expected by now, so 80% behind\./,
     );
     expect(res.body.data.summary).toContain('Main reason: frequency cap.');
   });
@@ -304,6 +304,37 @@ describe('AI assistant: asking questions', () => {
     expect(JSON.parse(result.content).factors.map((f: { code: string }) => f.code)).toContain(
       'PAUSED',
     );
+  });
+
+  it('names what each share is of, so “at 20%” is never read as “20% behind”', async () => {
+    const user = await createTestUser();
+    const show = await createTestShow();
+    const campaign = await createTestCampaign(user.id, {
+      impressionGoal: 200_000,
+      ...flight(5, 10),
+    });
+    await delivered(campaign.id, show.id, 20_000);
+    claude.reply(
+      claudeToolUse('list_campaigns', { status: 'ANY' }),
+      claudeToolUse('diagnose_campaign', { campaign_id: campaign.id }),
+      claudeText('It is 80% behind schedule.'),
+    );
+
+    await request(app)
+      .post('/ai/ask')
+      .set('Authorization', await login(user))
+      .send({ question: 'Which campaigns are behind?' });
+
+    const messages = (claude.requests.at(-1) as Record<string, any>)['messages'];
+    const [listed] = JSON.parse(messages[2].content[0].content);
+    expect(listed.delivered_share_of_goal).toBe('10%');
+    const diagnosis = JSON.parse(messages[4].content[0].content);
+    expect(diagnosis).toMatchObject({
+      delivered_share_of_goal: '10%',
+      impressions_expected_by_now: 100_000,
+      behind_schedule_by: '80%',
+    });
+    expect(diagnosis).not.toHaveProperty('position');
   });
 
   it('answers in plain text when the model writes Markdown', async () => {

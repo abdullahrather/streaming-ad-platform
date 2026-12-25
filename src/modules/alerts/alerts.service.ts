@@ -106,7 +106,7 @@ const underDelivery = (campaign: CampaignState, now: number, isOpen: boolean): F
 
   return {
     state: 'open',
-    message: `Delivery is behind: ${formatNumber(delivered)} of the ${formatNumber(expected)} impressions expected by now (${Math.round(position * 100)}%).`,
+    message: `Delivery is behind: ${formatNumber(delivered)} of the ${formatNumber(expected)} impressions expected by now, so ${Math.round((1 - position) * 100)}% behind.`,
     details: { delivered, expected: Math.round(expected), position },
   };
 };
