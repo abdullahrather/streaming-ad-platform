@@ -21,6 +21,10 @@ const parts = [
     editUrl: false,
   }}
 >
+  <h2 id="video">In a minute and a half</h2>
+  <video src={`${base}/demo.mp4`} poster={`${base}/screenshots/video.png`} width="1280" height="800" controls muted playsinline preload="none" aria-describedby="told"></video>
+  <p id="told">A viewer presses play and gets an ad, and the player reports each step. The dashboard shows how far viewers watch, a person approves a new ad, campaigns are compared, and an assistant answers a question. Recorded from the real app, without sound, with demo data and an AI model on the same laptop.</p>
+
   <h2 id="campaign">One campaign, live</h2>
   <img src={`${base}/screenshots/campaign-dark.png`} width="1440" height="1160" alt="One campaign with delivery, trends and breakdowns" />
 
@@ -46,7 +50,8 @@ const parts = [
 </StarlightPage>
 
 <style>
-  img {
+  img,
+  video {
     width: 100%;
     height: auto;
     border: 1px solid var(--line);
