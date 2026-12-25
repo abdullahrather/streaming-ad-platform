@@ -1,0 +1,140 @@
+---
+import NotFound from "@astrojs/starlight/components/Hero.astro";
+const { id, data } = Astro.locals.starlightRoute.entry;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+// A day of delivery, one column for each hour: quiet at night, full in the evening.
+const hours = [22, 14, 9, 7, 6, 8, 14, 24, 30, 28, 27, 31, 38, 36, 35, 40, 48, 60, 76, 92, 100, 94, 70, 42];
+---
+
+{
+  id === "404" ? (
+    <NotFound />
+  ) : (
+    <div class="hero">
+      <svg class="art" viewBox="0 0 1000 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="delivery" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a855f7"></stop>
+            <stop offset="1" stop-color="#6366f1" stop-opacity="0.25"></stop>
+          </linearGradient>
+        </defs>
+        {[140, 280, 420].map((y) => <line x1="0" x2="1000" y1={y} y2={y} />)}
+        {hours.map((share, hour) => <rect x={hour * 41 + 12} y={560 - share * 4.7} width="29" height={share * 4.7 + 10} rx="7" fill="url(#delivery)" />)}
+      </svg>
+      <div class="copy">
+        <p class="kind">Documentation</p>
+        <h1 id="_top" data-page-title>How the Streaming Ad Platform works, and how to run it</h1>
+        <p>{data.description}</p>
+        <p class="note">The platform itself isn't online here. It runs on your own computer or server.</p>
+        <div class="actions">
+          <a class="main" href={`${base}/run-locally/`}>Run it on your computer</a>
+          <a href={`${base}/features/`}>See what it does</a>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: min(34rem, 80vh);
+    margin-block: 1.5rem 3rem;
+    border-radius: 1.25rem;
+    background: #09090b;
+    color: #fafafa;
+  }
+  .art {
+    position: absolute;
+    width: 60%;
+    height: 100%;
+    inset: 0 0 0 auto;
+    mask-image: linear-gradient(to right, transparent 8%, #000 65%);
+  }
+  .art line {
+    stroke: #1c1c21;
+    stroke-width: 2;
+  }
+  .copy {
+    position: relative;
+    max-width: 36rem;
+    padding: clamp(1.5rem, 5vw, 4rem);
+  }
+  h1 {
+    font-size: clamp(2.25rem, 5vw, 3.75rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    color: inherit;
+    text-wrap: balance;
+  }
+  p {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: #a1a1aa;
+    text-wrap: pretty;
+  }
+  .kind {
+    width: fit-content;
+    margin: 0 0 1.25rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 99px;
+    background: #a5b4fc;
+    color: #09090b;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .note {
+    color: #fafafa;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .actions a {
+    padding: 0.7rem 1.1rem;
+    border: 1px solid #2a2a31;
+    border-radius: 0.6rem;
+    background: #111114;
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 150ms;
+  }
+  .actions a:hover {
+    background: #1c1c21;
+  }
+  .actions .main {
+    border-color: transparent;
+    background: #a5b4fc;
+    color: #09090b;
+  }
+  .actions .main:hover {
+    background: #c7d2fe;
+  }
+  .actions a:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 3px;
+  }
+  @media (max-width: 50rem) {
+    .hero {
+      min-height: 0;
+    }
+    .art {
+      inset: 0 0 auto;
+      width: 100%;
+      height: 12rem;
+      mask-image: linear-gradient(to top, transparent, #000 60%);
+    }
+    .copy {
+      padding-top: 11rem;
+    }
+  }
+</style>

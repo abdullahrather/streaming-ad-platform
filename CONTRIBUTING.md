@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-See the [README](./README.md) for the demo logins.
+See [Run it locally](./docs/run-locally.md) for the demo logins.
 
 ## Before you open a pull request
 

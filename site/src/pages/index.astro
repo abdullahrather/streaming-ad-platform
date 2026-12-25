@@ -1,0 +1,76 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Headlines from "../components/Headlines.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const parts = [
+  { title: "How an ad gets to a viewer", text: "From the upload to the count, with the terms of the trade explained.", page: "how-it-works/" },
+  { title: "What the dashboard offers", text: "Campaign controls, reports, alerts, billing and teams, with pictures.", page: "features/" },
+  { title: "Forecasts", text: "How delivery and reach are predicted before a campaign starts, and how close that comes.", page: "forecasting/" },
+  { title: "The AI assistant", text: "What it can see, how its changes are approved, and how it was tested.", page: "ai/" },
+  { title: "Operations", text: "Monitoring, alerts and backups that prove themselves.", page: "operations/" },
+  { title: "Privacy and GDPR", text: "What is stored about people, and how they get or delete it.", page: "privacy/" },
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Documentation",
+    description: "An open-source ad platform for a streaming service: companies plan campaigns, the platform chooses an ad for each break, a player shows it, and every view is counted once. These are its guides, pictures and test results.",
+    template: "splash",
+    hero: {},
+    editUrl: false,
+  }}
+>
+  <h2 id="campaign">One campaign, live</h2>
+  <img src={`${base}/screenshots/campaign-dark.png`} width="1440" height="1160" alt="One campaign with delivery, trends and breakdowns" />
+
+  <h2 id="results">Measured under load</h2>
+  <p>On one computer, with simulated viewers. It is a working demonstration that hasn't run under real load, and <a href={`${base}/limits/`}>its limits</a> are written down.</p>
+  <Headlines />
+
+  <h2 id="player">The ad in the player</h2>
+  <img src={`${base}/screenshots/player.png`} width="1280" height="760" loading="lazy" alt="An ad playing in the demo player, with its live event log" />
+  <p>The companies, shows and viewers are made up.</p>
+
+  <h2 id="parts">Where to read on</h2>
+  <ul class="parts not-content">
+    {
+      parts.map(({ title, text, page }) => (
+        <li>
+          <a href={`${base}/${page}`}>{title}</a>
+          <p>{text}</p>
+        </li>
+      ))
+    }
+  </ul>
+</StarlightPage>
+
+<style>
+  img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+  }
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .parts a {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.3em;
+  }
+  .parts a:hover {
+    text-decoration-color: currentColor;
+  }
+  .parts p {
+    margin-top: 0.5rem;
+    line-height: 1.6;
+  }
+</style>

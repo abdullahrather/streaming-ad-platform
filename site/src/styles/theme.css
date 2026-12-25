@@ -1,0 +1,62 @@
+/* The colours of the app. Starlight's own names get theirs from them. */
+:root {
+  --sl-font: "Geist Variable";
+  --display: "Geist Variable", var(--sl-font), sans-serif;
+  --surface: #111114;
+  --line: #2a2a31;
+  --hover: #1c1c21;
+  --sl-color-white: #fafafa;
+  --sl-color-gray-1: #dcdce1;
+  --sl-color-gray-2: #a1a1aa;
+  --sl-color-gray-3: #92929c;
+  --sl-color-gray-4: #52525b;
+  --sl-color-gray-5: #2a2a31;
+  --sl-color-gray-6: #111114;
+  --sl-color-black: #09090b;
+  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #a5b4fc;
+  --sl-color-bg-nav: #09090b;
+  --sl-color-bg-sidebar: #09090b;
+  --sl-content-width: 50rem;
+}
+
+:root[data-theme="light"] {
+  --surface: #ffffff;
+  --line: #e4e4e7;
+  --hover: #f4f4f5;
+  --sl-color-white: #09090b;
+  --sl-color-gray-1: #27272a;
+  --sl-color-gray-2: #52525b;
+  --sl-color-gray-3: #62626b;
+  --sl-color-gray-4: #7d7d87;
+  --sl-color-gray-5: #e4e4e7;
+  --sl-color-gray-6: #ffffff;
+  --sl-color-gray-7: #fafafa;
+  --sl-color-black: #fafafa;
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #4338ca;
+  --sl-color-bg-nav: #fafafa;
+  --sl-color-bg-sidebar: #fafafa;
+}
+
+h1,
+h2,
+h3,
+.site-title {
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+}
+
+.sl-markdown-content img {
+  border-radius: 0.6rem;
+}
+
+.wide {
+  overflow-x: auto;
+}
+
+.wide table {
+  display: table;
+}
