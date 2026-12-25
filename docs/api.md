@@ -59,4 +59,5 @@ Dashboard routes need `Authorization: Bearer <token>` from login. Ad server rout
 | `GET` | `/shows` | The show catalogue |
 | `GET` | `/ad-decision` | Choose an ad: `showId`, `slot`, `country`, `device` |
 | `POST` | `/events` | Queue a batch of ad events, each with an `eventId` and `occurredAt` |
+
 ![API docs](images/api-docs.png)
