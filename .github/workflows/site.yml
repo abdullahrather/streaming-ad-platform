@@ -48,7 +48,7 @@ jobs:
           curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:4321/ || { cat "$RUNNER_TEMP/preview.txt"; exit 1; }
       - name: Look for broken layouts
         if: github.event_name == 'pull_request'
-        uses: abdullahrather/layoutsnag@v1
+        uses: abdullahrather/layoutsnag@f97f57c4ddf709d3cc9a4e4b78d4b2ef82f013f5 # v1.0.4
         with:
           urls: http://localhost:4321
           site: true
